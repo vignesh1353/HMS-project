@@ -1,6 +1,16 @@
 import api from './api';
 
 export const doctorService = {
+  getMyProfile: async () => {
+    const response = await api.get('/doctors/me/profile');
+    return response.data;
+  },
+
+  updateMyProfile: async (profileData) => {
+    const response = await api.put('/doctors/me/profile', profileData);
+    return response.data;
+  },
+
   getDoctors: async (params = {}) => {
     const response = await api.get('/doctors', { params });
     return response.data;

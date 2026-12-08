@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faIndianRupeeSign,
@@ -7,7 +8,13 @@ import {
 import billingService from "../../Services/billingService";
 
 function MyBilling() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [selectedBill, setSelectedBill] = useState(null);
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,8 +36,9 @@ function MyBilling() {
             doctor: b.doctor,
             department: b.department || "Consultation",
             consultation: b.consultation || 0,
-            laboratory: b.testCharges || 0,
-            medicine: b.medicineCharges || 0,
+            roomCharges: b.roomCharges || 0,
+            medicineCharges: b.medicineCharges || 0,
+            testCharges: b.testCharges || 0,
             total: b.totalAmount,
             status: b.paymentStatus,
             paymentMethod: b.paymentMethod || (b.paymentStatus === "Paid" ? "UPI" : "Not Paid"),
@@ -47,10 +55,10 @@ function MyBilling() {
 
   const filteredBills = bills.filter(
     (bill) =>
-      bill.billNo.toLowerCase().includes(search.toLowerCase()) ||
-      bill.doctor.toLowerCase().includes(search.toLowerCase()) ||
-      bill.department.toLowerCase().includes(search.toLowerCase()) ||
-      bill.status.toLowerCase().includes(search.toLowerCase())
+      (bill.billNo || "").toLowerCase().includes(search.toLowerCase()) ||
+      (bill.doctor || "").toLowerCase().includes(search.toLowerCase()) ||
+      (bill.department || "").toLowerCase().includes(search.toLowerCase()) ||
+      (bill.status || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -802,20 +810,24 @@ function MyBilling() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1000px) {
-
           .billing-grid {
             grid-template-columns: 1fr;
           }
         }
 
-        @media (max-width: 800px) {
+        @media (max-width: 992px) {
+          .main-content {
+            margin-left: 76px;
+            margin-top: 70px;
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
           .main-content {
             margin-left: 0;
-
             margin-top: 70px;
-
-            padding: 20px;
+            padding: 18px 14px;
           }
         }
 
@@ -1296,14 +1308,14 @@ function MyBilling() {
               <div className="bill-item">
 
                 <span>
-                  Laboratory
+                  Room Charges
                 </span>
 
                 <span>
                   <FontAwesomeIcon
                     icon={faIndianRupeeSign}
                   />
-                  {selectedBill.laboratory}
+                  {selectedBill.roomCharges}
                 </span>
 
               </div>
@@ -1311,14 +1323,29 @@ function MyBilling() {
               <div className="bill-item">
 
                 <span>
-                  Medicine
+                  Medicine Charges
                 </span>
 
                 <span>
                   <FontAwesomeIcon
                     icon={faIndianRupeeSign}
                   />
-                  {selectedBill.medicine}
+                  {selectedBill.medicineCharges}
+                </span>
+
+              </div>
+
+              <div className="bill-item">
+
+                <span>
+                  Test Charges
+                </span>
+
+                <span>
+                  <FontAwesomeIcon
+                    icon={faIndianRupeeSign}
+                  />
+                  {selectedBill.testCharges}
                 </span>
 
               </div>

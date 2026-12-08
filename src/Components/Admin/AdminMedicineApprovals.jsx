@@ -138,7 +138,80 @@ function AdminMedicineApprovals() {
   };
 
   return (
-    <div style={{ padding: "90px 30px 40px 270px", background: "#f8fafc", minHeight: "100vh" }}>
+    <div className="admin-approvals-page">
+      <style>{`
+        .admin-approvals-page {
+          margin-top: 70px;
+          margin-left: 240px;
+          width: calc(100% - 240px);
+          padding: 24px 30px 40px;
+          background: #f8fafc;
+          min-height: calc(100vh - 70px);
+        }
+        .admin-approvals-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 25px;
+          flex-wrap: wrap;
+        }
+        .admin-approvals-stats {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          margin-bottom: 25px;
+        }
+        .admin-approvals-controls {
+          background: #ffffff;
+          padding: 16px 20px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+        .admin-approvals-search {
+          position: relative;
+          width: 350px;
+          max-width: 100%;
+          flex: 1 1 260px;
+        }
+        .admin-approvals-tabs {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        @media (max-width: 1150px) {
+          .admin-approvals-stats {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (max-width: 992px) {
+          .admin-approvals-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+        @media (max-width: 768px) {
+          .admin-approvals-page {
+            margin-left: 0;
+            width: 100%;
+            padding: 18px 14px;
+          }
+          .admin-approvals-stats {
+            grid-template-columns: 1fr;
+          }
+          .admin-approvals-search {
+            width: 100%;
+            flex: 1 1 100%;
+          }
+        }
+      `}</style>
       {/* Toast Alert */}
       {toast && (
         <div
@@ -178,7 +251,7 @@ function AdminMedicineApprovals() {
       )}
 
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "25px" }}>
+      <div className="admin-approvals-header">
         <div>
           <h2 style={{ fontSize: "24px", fontWeight: "700", color: "#1e293b", margin: 0 }}>
             Manage Medicine Requests
@@ -207,7 +280,7 @@ function AdminMedicineApprovals() {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "25px" }}>
+      <div className="admin-approvals-stats">
         <div
           onClick={() => setFilterStatus("pending_approval")}
           style={{
@@ -290,8 +363,8 @@ function AdminMedicineApprovals() {
       </div>
 
       {/* Filter and Search */}
-      <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "12px", border: "1px solid #e2e8f0", marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ position: "relative", width: "350px" }}>
+      <div className="admin-approvals-controls">
+        <div className="admin-approvals-search">
           <i className="bi bi-search" style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}></i>
           <input
             type="text"
@@ -302,7 +375,7 @@ function AdminMedicineApprovals() {
           />
         </div>
 
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div className="admin-approvals-tabs">
           {["pending_approval", "approved", "dispensed", "rejected", "all"].map((tab) => (
             <button
               key={tab}
@@ -346,7 +419,8 @@ function AdminMedicineApprovals() {
             <p style={{ fontSize: "13px" }}>No requests match the selected status filter.</p>
           </div>
         ) : (
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
+          <div className="hms-table-scroll">
+          <table style={{ width: "100%", minWidth: "820px", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
             <thead>
               <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569", fontWeight: "600" }}>
                 <th style={{ padding: "14px 20px" }}>REQUEST ID</th>
@@ -503,6 +577,7 @@ function AdminMedicineApprovals() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -521,13 +596,15 @@ function AdminMedicineApprovals() {
           }}
         >
           <div
+            className="modal-box"
             style={{
               background: "#ffffff",
               borderRadius: "16px",
               width: "650px",
+              maxWidth: "100%",
               maxHeight: "90vh",
               overflowY: "auto",
-              padding: "28px",
+              padding: "24px",
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
             }}
           >
@@ -641,10 +718,12 @@ function AdminMedicineApprovals() {
           }}
         >
           <div
+            className="modal-box"
             style={{
               background: "#ffffff",
               borderRadius: "14px",
               width: "460px",
+              maxWidth: "100%",
               padding: "24px",
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
             }}

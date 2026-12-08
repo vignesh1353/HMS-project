@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
  faCheck
@@ -60,8 +61,14 @@ function Counter({ value }) {
    ========================================================= */
 
 function Patients() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [gender, setGender] = useState("All");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [deletePatient, setDeletePatient] = useState(null);
@@ -1744,48 +1751,35 @@ function Patients() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1200px) {
-
-          .patients-page {
-            padding-left: 220px;
-          }
-
           .stats-grid {
-            grid-template-columns:
-              repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr);
           }
         }
 
+        @media (max-width: 992px) {
+          .patients-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
 
-        @media (max-width: 900px) {
-
+        @media (max-width: 768px) {
           .patients-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px 18px 18px;
-          }
-        }
-
-
-        @media (max-width: 700px) {
-
-          .patients-page {
-            padding:
-              70px 18px 18px 18px;
+            padding: 18px 14px;
           }
 
           .patients-header {
             flex-direction: column;
-
             align-items: stretch;
-
             gap: 15px;
-
             padding: 20px;
           }
 
           .add-patient-btn {
             width: 100%;
-
             justify-content: center;
           }
 
@@ -1795,7 +1789,6 @@ function Patients() {
 
           .patients-toolbar {
             flex-direction: column;
-
             align-items: stretch;
           }
 

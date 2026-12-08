@@ -959,11 +959,19 @@ function ClientMedicineRequests() {
           }
         }
 
+        @media (max-width: 992px) {
+          .medicine-requests-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+
         @media (max-width: 768px) {
           .medicine-requests-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px 15px;
+            padding: 18px 14px;
           }
           .page-header {
             flex-direction: column;

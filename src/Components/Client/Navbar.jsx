@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import notificationService from "../../Services/notificationService";
+import GlobalSearchBar from "../Common/GlobalSearchBar";
 
-function Navbar() {
+function Navbar({ onToggleSidebar }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [search, setSearch] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -501,84 +501,91 @@ function Navbar() {
             }
           }
 
+          .client-nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+          }
+
+          .client-mobile-menu-btn {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 20px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+          }
+
+          .client-mobile-menu-btn:hover {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-color: #bbdefb;
+          }
+
           /* ================= TABLET ================= */
 
-          @media (max-width: 750px) {
-
+          @media (max-width: 992px) {
             .client-navbar {
-              left: 75px;
-
+              left: 76px;
               padding: 0 20px;
-            }
-
-            .client-navbar-search-wrapper {
-              width: 220px;
-            }
-
-            .client-profile-info {
-              display: none;
-            }
-
-            .profile-arrow {
-              display: none;
             }
           }
 
           /* ================= MOBILE ================= */
 
-          @media (max-width: 500px) {
-
+          @media (max-width: 768px) {
             .client-navbar {
-              left: 65px;
-
-              height: 65px;
-
+              left: 0;
               padding: 0 12px;
+              gap: 10px;
             }
 
-            .client-navbar-search-wrapper {
-              width: 160px;
+            .client-mobile-menu-btn {
+              display: inline-flex;
             }
 
-            .client-navbar-search {
-              padding: 10px 10px 10px 35px;
+            .client-profile-info,
+            .profile-arrow {
+              display: none;
             }
 
             .client-navbar-right {
-              gap: 5px;
-            }
-
-            .client-notification {
-              width: 38px;
-              height: 38px;
-            }
-
-            .client-profile-avatar {
-              width: 38px;
-              height: 38px;
-            }
-
-            .notification-box {
-              right: -50px;
-
-              width: 270px;
+              gap: 8px;
+              flex-shrink: 0;
             }
           }
 
           /* ================= SMALL MOBILE ================= */
 
-          @media (max-width: 380px) {
-
-            .client-navbar-search-wrapper {
-              width: 120px;
+          @media (max-width: 520px) {
+            .client-navbar {
+              padding: 0 10px;
+              gap: 8px;
             }
 
-            .client-navbar-search {
-              font-size: 12px;
+            .client-notification,
+            .client-profile-avatar,
+            .client-mobile-menu-btn {
+              width: 34px;
+              height: 34px;
             }
 
-            .client-navbar-search-icon {
-              left: 10px;
+            .notification-box {
+              position: fixed !important;
+              top: 68px !important;
+              left: 10px !important;
+              right: 10px !important;
+              width: auto !important;
+              max-width: none !important;
             }
           }
         `}
@@ -588,20 +595,19 @@ function Navbar() {
 
       <nav className="client-navbar">
 
-        {/* ================= SEARCH ================= */}
+        {/* ================= LEFT: MENU + SEARCH ================= */}
 
-        <div className="client-navbar-search-wrapper">
+        <div className="client-nav-left">
+          <button
+            type="button"
+            className="client-mobile-menu-btn"
+            onClick={onToggleSidebar}
+            aria-label="Toggle navigation menu"
+          >
+            <i className="bi bi-list"></i>
+          </button>
 
-          <i className="bi bi-search client-navbar-search-icon"></i>
-
-          <input
-            type="text"
-            className="client-navbar-search"
-            placeholder="Search here..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
+          <GlobalSearchBar variant="patient" />
         </div>
 
         {/* ================= RIGHT SIDE ================= */}

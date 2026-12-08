@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUserDoctor,
@@ -7,19 +8,25 @@ import {
 import doctorService from "../../Services/doctorService";
 
 function ClintDoctors() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [department, setDepartment] = useState("All");
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchDoctors = async () => {
+    const fetchDoctors = async (isInitial = false) => {
       try {
-        setLoading(true);
+        if (isInitial) setLoading(true);
         const res = await doctorService.getDoctors();
         if (res && res.data) {
-          setDoctors(res.data.map((d) => ({
+          const mapped = res.data.map((d) => ({
             ...d,
             id: d._id || d.id || d.doctorId,
             experience: d.experience || "5+ Years",
@@ -27,15 +34,29 @@ function ClintDoctors() {
             availability: d.availability || "Mon - Fri",
             timing: d.timing || "10:00 AM - 2:00 PM",
             status: d.status || "Available",
-          })));
+          }));
+          setDoctors(mapped);
+          setSelectedDoctor((prev) => {
+            if (!prev) return null;
+            const refreshed = mapped.find((m) => m.id === prev.id || m._id === prev._id);
+            return refreshed || prev;
+          });
         }
       } catch (err) {
         console.error("Error fetching doctors for client:", err);
       } finally {
-        setLoading(false);
+        if (isInitial) setLoading(false);
       }
     };
-    fetchDoctors();
+    fetchDoctors(true);
+
+    const onFocus = () => fetchDoctors(false);
+    window.addEventListener("focus", onFocus);
+    const pollInterval = setInterval(() => fetchDoctors(false), 5000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(pollInterval);
+    };
   }, []);
 
   const filteredDoctors = doctors.filter((doctor) => {
@@ -639,27 +660,29 @@ function ClintDoctors() {
           /* ================= RESPONSIVE ================= */
 
           @media (max-width: 1100px) {
-
             .doctors-grid {
               grid-template-columns: repeat(2, 1fr);
             }
           }
 
-          @media (max-width: 800px) {
+          @media (max-width: 992px) {
+            .main-content {
+              margin-left: 76px;
+              margin-top: 70px;
+              padding: 22px 20px;
+            }
+          }
 
+          @media (max-width: 768px) {
             .main-content {
               margin-left: 0;
-
               margin-top: 70px;
-
-              padding: 20px;
+              padding: 18px 14px;
             }
 
             .search-area {
               flex-direction: column;
-
               align-items: stretch;
-
               gap: 12px;
             }
 
@@ -814,6 +837,8 @@ function ClintDoctors() {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "flex-start",
+                    flexWrap: "wrap",
+                    gap: "10px",
                   }}
                 >
 
@@ -898,6 +923,18 @@ function ClintDoctors() {
                   <div className="info-row">
 
                     <span className="info-label">
+                      Age
+                    </span>
+
+                    <span className="info-value">
+                      {doctor.age ? `${doctor.age} Years` : "—"}
+                    </span>
+
+                  </div>
+
+                  <div className="info-row">
+
+                    <span className="info-label">
                       Experience
                     </span>
 
@@ -910,7 +947,7 @@ function ClintDoctors() {
                   <div className="info-row">
 
                     <span className="info-label">
-                      Qualification
+                      Education
                     </span>
 
                     <span className="info-value">
@@ -1110,6 +1147,18 @@ function ClintDoctors() {
               <div className="modal-row">
 
                 <span>
+                  Age
+                </span>
+
+                <span>
+                  {selectedDoctor.age ? `${selectedDoctor.age} Years` : "Not specified"}
+                </span>
+
+              </div>
+
+              <div className="modal-row">
+
+                <span>
                   Experience
                 </span>
 
@@ -1122,11 +1171,23 @@ function ClintDoctors() {
               <div className="modal-row">
 
                 <span>
-                  Qualification
+                  Education / Qualification
                 </span>
 
                 <span>
                   {selectedDoctor.qualification}
+                </span>
+
+              </div>
+
+              <div className="modal-row">
+
+                <span>
+                  Specialization
+                </span>
+
+                <span>
+                  {selectedDoctor.specialization || selectedDoctor.department || "General Medicine"}
                 </span>
 
               </div>

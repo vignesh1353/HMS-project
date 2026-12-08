@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCapsules,
@@ -16,11 +17,17 @@ import appointmentService from "../../Services/appointmentService";
 import { useAuth } from "../../context/AuthContext";
 
 function DoctorPrescriptions() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [prescriptions, setPrescriptions] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [showModal, setShowModal] = useState(false);
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -554,16 +561,29 @@ function DoctorPrescriptions() {
           }
         }
 
+        @media (max-width: 992px) {
+          .doctor-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+
+          .modal-background {
+            left: 76px;
+          }
+        }
+
         @media (max-width: 768px) {
           .doctor-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px;
+            padding: 18px 14px;
           }
 
           .modal-background {
             left: 0;
-            top: 70px;
+            top: 0;
+            z-index: 1300;
           }
 
           .doctor-topbar {
@@ -574,6 +594,7 @@ function DoctorPrescriptions() {
 
           .doctor-toolbar {
             width: 100%;
+            flex-wrap: wrap;
           }
 
           .search-wrapper {
@@ -593,6 +614,39 @@ function DoctorPrescriptions() {
           .modal-box {
             width: 95% !important;
             padding: 20px !important;
+          }
+        }
+
+        .doc-form-grid-3 {
+          display: grid;
+          grid-template-columns: 2fr 1fr 1fr;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        .doc-form-grid-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        .doc-med-row-top {
+          display: grid;
+          grid-template-columns: 2fr 1fr;
+          gap: 10px;
+          margin-bottom: 8px;
+        }
+        .doc-med-row-bot {
+          display: grid;
+          grid-template-columns: 1fr 1fr 2fr 40px;
+          gap: 8px;
+          align-items: center;
+        }
+        @media (max-width: 640px) {
+          .doc-form-grid-3,
+          .doc-form-grid-2,
+          .doc-med-row-top,
+          .doc-med-row-bot {
+            grid-template-columns: 1fr;
           }
         }
         `}
@@ -1012,7 +1066,7 @@ function DoctorPrescriptions() {
                   </div>
                 )}
 
-                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "14px", marginBottom: "16px" }}>
+                <div className="doc-form-grid-3">
                   <div>
                     <label style={labelStyle}>Patient Full Name *</label>
                     <input
@@ -1049,7 +1103,7 @@ function DoctorPrescriptions() {
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px", marginBottom: "16px" }}>
+                <div className="doc-form-grid-2">
                   <div>
                     <label style={labelStyle}>Department</label>
                     <input
@@ -1108,7 +1162,7 @@ function DoctorPrescriptions() {
                         position: "relative",
                       }}
                     >
-                      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "10px", marginBottom: "8px" }}>
+                      <div className="doc-med-row-top">
                         <input
                           type="text"
                           className="input-field"
@@ -1126,7 +1180,7 @@ function DoctorPrescriptions() {
                         />
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr 40px", gap: "8px", alignItems: "center" }}>
+                      <div className="doc-med-row-bot">
                         <select
                           className="input-field"
                           style={{ padding: "8px" }}

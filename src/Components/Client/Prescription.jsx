@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import prescriptionService from "../../Services/prescriptionService";
 
 function Prescription() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [prescriptions, setPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1458,30 +1465,31 @@ function Prescription() {
         ===================================================== */
 
         @media (max-width: 1100px) {
-
           .prescription-grid {
             grid-template-columns: 1fr;
           }
-
         }
 
-        @media (max-width: 750px) {
+        @media (max-width: 992px) {
+          .prescription-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            margin-top: 70px;
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
           .prescription-page {
             margin-left: 0;
-
             width: 100%;
-
             margin-top: 70px;
-
-            padding: 20px;
+            padding: 18px 14px;
           }
 
           .page-heading {
             align-items: flex-start;
-
             gap: 15px;
-
             padding: 18px 20px;
           }
 
@@ -1497,7 +1505,6 @@ function Prescription() {
           .modal-info {
             grid-template-columns: 1fr;
           }
-
         }
 
         @media (max-width: 500px) {

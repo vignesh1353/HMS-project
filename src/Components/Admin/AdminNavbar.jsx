@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import notificationService from "../../Services/notificationService";
+import GlobalSearchBar from "../Common/GlobalSearchBar";
 
-function AdminNavbar() {
+function AdminNavbar({ onToggleSidebar }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [search, setSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -315,23 +315,52 @@ function AdminNavbar() {
 
         /* ================= RESPONSIVE ================= */
 
-        @media (max-width: 900px) {
-          .admin-navbar {
-            left: 0;
-          }
+        .admin-nav-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex: 1;
+          min-width: 0;
+        }
 
-          .navbar-search {
-            width: 220px;
+        .mobile-menu-btn {
+          display: none;
+          width: 38px;
+          height: 38px;
+          border: 1px solid #e2e8f0;
+          border-radius: 9px;
+          background: #f8fafc;
+          color: #334155;
+          font-size: 20px;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+        }
+
+        .mobile-menu-btn:hover {
+          background: #e3f2fd;
+          color: #1976d2;
+          border-color: #bbdefb;
+        }
+
+        @media (max-width: 992px) {
+          .admin-navbar {
+            left: 76px;
+            padding: 0 20px;
           }
         }
 
-        @media (max-width: 650px) {
+        @media (max-width: 768px) {
           .admin-navbar {
-            padding: 0 15px;
+            left: 0;
+            padding: 0 14px;
+            gap: 10px;
           }
 
-          .navbar-search {
-            width: 200px;
+          .mobile-menu-btn {
+            display: inline-flex;
           }
 
           .admin-info,
@@ -340,27 +369,39 @@ function AdminNavbar() {
           }
 
           .admin-profile {
-            padding-left: 10px;
+            padding-left: 8px;
+          }
+
+          .navbar-right {
+            gap: 10px;
+            flex-shrink: 0;
           }
         }
 
-        @media (max-width: 450px) {
-          .navbar-search {
-            width: 150px;
+        @media (max-width: 520px) {
+          .admin-navbar {
+            padding: 0 10px;
+            gap: 8px;
           }
 
           .navbar-right {
             gap: 8px;
           }
 
-          .notification-button {
+          .notification-button,
+          .admin-avatar,
+          .mobile-menu-btn {
             width: 34px;
             height: 34px;
           }
 
-          .admin-avatar {
-            width: 34px;
-            height: 34px;
+          .admin-notif-panel {
+            position: fixed !important;
+            top: 68px !important;
+            left: 10px !important;
+            right: 10px !important;
+            width: auto !important;
+            max-width: none !important;
           }
         }
       `}</style>
@@ -369,24 +410,19 @@ function AdminNavbar() {
 
       <nav className="admin-navbar">
 
-        {/* ================= SEARCH BAR ================= */}
+        {/* ================= LEFT: MENU + SEARCH BAR ================= */}
 
-        <div className="navbar-search">
+        <div className="admin-nav-left">
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={onToggleSidebar}
+            aria-label="Toggle navigation menu"
+          >
+            <i className="bi bi-list"></i>
+          </button>
 
-          <span className="navbar-search-icon">
-            <i class="bi bi-search"></i>
-          </span>
-
-          <input
-            type="text"
-            className="navbar-search-input"
-            placeholder="Search patients, doctors..."
-            value={search}
-            onChange={(e) =>
-              setSearch(e.target.value)
-            }
-          />
-
+          <GlobalSearchBar variant="admin" />
         </div>
 
         {/* ================= RIGHT ================= */}
@@ -410,6 +446,7 @@ function AdminNavbar() {
 
             {showNotifications && (
               <div
+                className="admin-notif-panel"
                 style={{
                   position: "absolute",
                   top: "46px",

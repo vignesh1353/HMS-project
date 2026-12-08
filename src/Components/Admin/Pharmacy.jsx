@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
  faCheck
@@ -59,8 +60,13 @@ function Counter({ value }) {
    ========================================================= */
 
 function Pharmacy() {
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
 
-  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const [category, setCategory] = useState("All");
 
@@ -2063,107 +2069,62 @@ function Pharmacy() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1200px) {
-
-          .pharmacy-page {
-
-            padding-left: 220px;
-          }
-
           .stats-grid {
-
-            grid-template-columns:
-              repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr);
           }
-
         }
 
-
-        @media (max-width: 900px) {
-
+        @media (max-width: 992px) {
           .pharmacy-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
+          .pharmacy-page {
             margin-left: 0;
-
             width: 100%;
-
-            padding:
-              20px 18px 18px;
+            padding: 18px 14px;
           }
-
-        }
-
-
-        @media (max-width: 700px) {
-
-          .pharmacy-page {
-
-            padding:
-              70px 18px 18px 18px;
-          }
-
 
           .pharmacy-header {
-
-            flex-direction:
-              column;
-
+            flex-direction: column;
             align-items: stretch;
-
             gap: 15px;
-
             padding: 20px;
           }
 
-
           .add-medicine-btn {
-
             width: 100%;
-
             justify-content: center;
           }
 
-
           .stats-grid {
-
-            grid-template-columns:
-              1fr;
+            grid-template-columns: 1fr;
           }
-
 
           .pharmacy-toolbar {
-
-            flex-direction:
-              column;
-
+            flex-direction: column;
             align-items: stretch;
           }
-
 
           .toolbar-left {
-
-            flex-direction:
-              column;
-
+            flex-direction: column;
             align-items: stretch;
           }
 
-
           .search-box {
-
             width: 100%;
           }
-
 
           .category-select {
-
             width: 100%;
           }
 
-
           .details-grid {
-
-            grid-template-columns:
-              1fr;
+            grid-template-columns: 1fr;
           }
 
 

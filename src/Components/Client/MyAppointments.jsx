@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import appointmentService from "../../Services/appointmentService";
 import doctorService from "../../Services/doctorService";
+import DoctorSelectDropdown from "../Common/DoctorSelectDropdown";
 import { useAuth } from "../../context/AuthContext";
 
 const COMMON_ISSUES = [
@@ -19,6 +21,7 @@ const COMMON_ISSUES = [
 ];
 
 function MyAppointments() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -113,8 +116,26 @@ function MyAppointments() {
       fetchDoctors();
     };
     window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
+    const pollInterval = setInterval(() => {
+      fetchDoctors();
+    }, 5000);
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      clearInterval(pollInterval);
+    };
   }, []);
+
+  useEffect(() => {
+    const selectId = searchParams.get("select");
+    if (selectId && appointments.length > 0) {
+      const match = appointments.find(
+        (a) => String(a._id) === selectId || String(a.id) === selectId || String(a.appointmentId) === selectId
+      );
+      if (match) {
+        setSelectedAppointment(match);
+      }
+    }
+  }, [searchParams, appointments]);
 
   // Fetch booked slots whenever doctor or date changes
   useEffect(() => {
@@ -141,6 +162,22 @@ function MyAppointments() {
 
   // ================= MESSAGE =================
 
+  const [bookingError, setBookingError] = useState("");
+
+  const findDoctorRecord = (docName) => {
+    if (!docName) return null;
+    const cleanSelected = docName.replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+    return doctorsList.find((d) => {
+      const cleanListName = (d.name || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+      return d.name === docName || cleanListName === cleanSelected;
+    }) || null;
+  };
+
+  const selectedDoctorRecord = findDoctorRecord(bookingData.doctor);
+  const selectedDoctorStatus = selectedDoctorRecord?.status || "Available";
+  const isDoctorUnavailable =
+    Boolean(selectedDoctorRecord) && selectedDoctorStatus.toLowerCase() !== "available";
+
   const showMessage = (text, type = "success") => {
     setMessage({
       text,
@@ -156,6 +193,7 @@ function MyAppointments() {
 
   const handleBooking = async (e) => {
     e.preventDefault();
+    setBookingError("");
 
     if (
       !bookingData.doctor ||
@@ -163,7 +201,17 @@ function MyAppointments() {
       !bookingData.date ||
       !bookingData.time
     ) {
-      showMessage("Please fill all required fields.", "error");
+      const msg = "Please fill all required fields.";
+      setBookingError(msg);
+      showMessage(msg, "error");
+      return;
+    }
+
+    const currentDoc = findDoctorRecord(bookingData.doctor);
+    if (currentDoc && currentDoc.status && currentDoc.status.toLowerCase() !== "available") {
+      const msg = `${currentDoc.name} is currently ${currentDoc.status} and cannot accept new appointments. Please select an Available doctor.`;
+      setBookingError(msg);
+      showMessage(msg, "error");
       return;
     }
 
@@ -175,10 +223,9 @@ function MyAppointments() {
       );
 
       if (isConflictLocal) {
-        showMessage(
-          `Dr. ${bookingData.doctor.replace(/^Dr\.\s*/i, "")} already has an appointment booked on ${bookingData.date} at ${bookingData.time}. Please select another time slot.`,
-          "error"
-        );
+        const msg = `Dr. ${bookingData.doctor.replace(/^Dr\.\s*/i, "")} already has an appointment booked on ${bookingData.date} at ${bookingData.time}. Please select another time slot.`;
+        setBookingError(msg);
+        showMessage(msg, "error");
         return;
       }
 
@@ -190,10 +237,11 @@ function MyAppointments() {
       });
 
       if (availRes && availRes.available === false) {
-        showMessage(
-          `Dr. ${bookingData.doctor.replace(/^Dr\.\s*/i, "")} already has an appointment booked on ${bookingData.date} at ${bookingData.time}. Please select another time slot.`,
-          "error"
-        );
+        const msg =
+          availRes.message ||
+          `Dr. ${bookingData.doctor.replace(/^Dr\.\s*/i, "")} already has an appointment booked on ${bookingData.date} at ${bookingData.time}. Please select another time slot.`;
+        setBookingError(msg);
+        showMessage(msg, "error");
         if (availRes.bookedSlots) setBookedSlots(availRes.bookedSlots);
         return;
       }
@@ -203,6 +251,7 @@ function MyAppointments() {
       const res = await appointmentService.createAppointment({
         patientName: user?.name,
         patientPhone: user?.phone,
+        doctorId: currentDoc?._id,
         doctorName: bookingData.doctor,
         department: bookingData.department,
         date: bookingData.date,
@@ -237,11 +286,14 @@ function MyAppointments() {
       setSelectedIssues([]);
       setIssueDescription("");
       setBookedSlots([]);
+      setBookingError("");
 
       setShowBooking(false);
       showMessage("Appointment requested successfully! Sent directly to Hospital Administration for approval.");
     } catch (err) {
-      showMessage(err.response?.data?.message || "Failed to book appointment", "error");
+      const msg = err.response?.data?.message || "Failed to book appointment";
+      setBookingError(msg);
+      showMessage(msg, "error");
     }
   };
 
@@ -1538,22 +1590,25 @@ function MyAppointments() {
             }
           }
 
-          @media (max-width: 800px) {
+          @media (max-width: 992px) {
+            .appointments-page {
+              margin-left: 76px;
+              width: calc(100% - 76px);
+              padding: 22px 20px;
+            }
+          }
+
+          @media (max-width: 768px) {
             .appointments-page {
               margin-left: 0;
-
               margin-top: 70px;
-
               width: 100%;
-
-              padding: 20px;
+              padding: 18px 14px;
             }
 
             .page-header {
               flex-direction: column;
-
               align-items: flex-start;
-
               gap: 15px;
             }
 
@@ -1563,7 +1618,6 @@ function MyAppointments() {
 
             .filter-section {
               flex-direction: column;
-
               align-items: stretch;
             }
 
@@ -1653,6 +1707,7 @@ function MyAppointments() {
             className="book-btn"
             onClick={() => {
               fetchDoctors();
+              setBookingError("");
               setShowBooking(true);
             }}
           >
@@ -1931,57 +1986,72 @@ function MyAppointments() {
                     Doctor *
                   </label>
 
-                  <select
+                  <DoctorSelectDropdown
                     value={bookingData.doctor}
-                    onChange={(e) => {
-                      const selectedDocName = e.target.value;
-                      const foundDoc = doctorsList.find(
-                        (d) =>
-                          d.name === selectedDocName ||
-                          `Dr. ${d.name}` === selectedDocName ||
-                          d.name === selectedDocName.replace(/^Dr\.\s*/i, "")
-                      );
+                    doctorsList={doctorsList}
+                    fallbackDoctors={[
+                      "Dr. Rajesh Kumar",
+                      "Dr. Priya Sharma",
+                      "Dr. Arun Kumar",
+                      "Dr. Meena Devi",
+                    ]}
+                    placeholder="Select Doctor"
+                    showSpecialization={true}
+                    isInvalid={isDoctorUnavailable}
+                    onChange={(selectedDocName, foundDocFromDropdown) => {
+                      setBookingError("");
+                      const foundDoc =
+                        foundDocFromDropdown || findDoctorRecord(selectedDocName);
                       setBookingData((prev) => ({
                         ...prev,
                         doctor: selectedDocName,
-                        department: foundDoc?.department || foundDoc?.specialization || prev.department,
+                        department:
+                          foundDoc?.department ||
+                          foundDoc?.specialization ||
+                          prev.department,
                       }));
                     }}
-                    required
-                  >
+                  />
 
-                    <option value="">
-                      Select Doctor
-                    </option>
+                  {isDoctorUnavailable && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        background: "#fef2f2",
+                        border: "1px solid #fecaca",
+                        color: "#b91c1c",
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
+                      <i className="bi bi-exclamation-triangle-fill"></i>
+                      <span>
+                        {selectedDoctorRecord.name} is currently <strong>{selectedDoctorStatus}</strong> and cannot accept new appointments. Please choose an Available doctor.
+                      </span>
+                    </div>
+                  )}
 
-                    {doctorsList.length > 0 ? (
-                      doctorsList.map((doc) => {
-                        const displayName = doc.name.startsWith("Dr.") ? doc.name : `Dr. ${doc.name}`;
-                        const spec = doc.specialization || doc.department;
-                        return (
-                          <option key={doc._id || doc.id || doc.doctorId || doc.name} value={displayName}>
-                            {displayName} {spec ? `(${spec})` : ""}
-                          </option>
-                        );
-                      })
-                    ) : (
-                      <>
-                        <option value="Dr. Rajesh Kumar">
-                          Dr. Rajesh Kumar
-                        </option>
-                        <option value="Dr. Priya Sharma">
-                          Dr. Priya Sharma
-                        </option>
-                        <option value="Dr. Arun Kumar">
-                          Dr. Arun Kumar
-                        </option>
-                        <option value="Dr. Meena Devi">
-                          Dr. Meena Devi
-                        </option>
-                      </>
-                    )}
-
-                  </select>
+                  {!isDoctorUnavailable && bookingError && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        background: "#fef2f2",
+                        border: "1px solid #fecaca",
+                        color: "#b91c1c",
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {bookingError}
+                    </div>
+                  )}
 
                 </div>
 

@@ -1,0 +1,126 @@
+/* Global Responsive Foundation for MedCare HMS */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+}
+
+.hms-portal-shell {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Mobile Sidebar Backdrop */
+.hms-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .hms-sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 1200;
+    animation: hmsFadeIn 0.2s ease;
+  }
+}
+
+@keyframes hmsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Shared Table, Grid & Modal Responsive Guards */
+.hms-table-scroll,
+.table-container,
+.table-wrapper,
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-grid > *,
+  .records-list > *,
+  .billing-grid > *,
+  .doctors-grid > *,
+  .stats-grid > *,
+  .cards > *,
+  .bottom-grid > *,
+  .dp-info-grid > *,
+  .reports-grid > * {
+    min-width: 0;
+  }
+
+  .modal-overlay,
+  .modal-background {
+    left: 0 !important;
+    top: 0 !important;
+    padding: 12px !important;
+    z-index: 1300 !important;
+  }
+
+  .modal,
+  .modal-box,
+  .modal-container,
+  .delete-modal,
+  .doctor-modal,
+  .prescription-modal,
+  .modal-overlay > div,
+  .modal-background > div {
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-grid,
+  .form-row,
+  .details-grid,
+  .modal-info,
+  .overview-grid,
+  .hms-approval-meta-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .form-group.full {
+    grid-column: span 1 !important;
+  }
+
+  .notification-box,
+  .admin-notif-panel,
+  .notif-panel {
+    position: fixed !important;
+    top: 68px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+}

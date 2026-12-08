@@ -121,7 +121,80 @@ function AdminReportApprovals() {
   };
 
   return (
-    <div style={{ padding: "90px 30px 40px 270px", background: "#f8fafc", minHeight: "100vh" }}>
+    <div className="admin-report-approvals-page">
+      <style>{`
+        .admin-report-approvals-page {
+          margin-top: 70px;
+          margin-left: 240px;
+          width: calc(100% - 240px);
+          padding: 24px 30px 40px;
+          background: #f8fafc;
+          min-height: calc(100vh - 70px);
+        }
+        .admin-report-approvals-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 25px;
+          flex-wrap: wrap;
+        }
+        .admin-report-approvals-stats {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          margin-bottom: 25px;
+        }
+        .admin-report-approvals-controls {
+          background: #ffffff;
+          padding: 16px 20px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+        .admin-report-approvals-search {
+          position: relative;
+          width: 350px;
+          max-width: 100%;
+          flex: 1 1 260px;
+        }
+        .admin-report-approvals-tabs {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        @media (max-width: 1150px) {
+          .admin-report-approvals-stats {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (max-width: 992px) {
+          .admin-report-approvals-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+        @media (max-width: 768px) {
+          .admin-report-approvals-page {
+            margin-left: 0;
+            width: 100%;
+            padding: 18px 14px;
+          }
+          .admin-report-approvals-stats {
+            grid-template-columns: 1fr;
+          }
+          .admin-report-approvals-search {
+            width: 100%;
+            flex: 1 1 100%;
+          }
+        }
+      `}</style>
       {/* Toast Notification */}
       {toast && (
         <div
@@ -161,7 +234,7 @@ function AdminReportApprovals() {
       )}
 
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "25px" }}>
+      <div className="admin-report-approvals-header">
         <div>
           <h2 style={{ fontSize: "24px", fontWeight: "700", color: "#1e293b", margin: 0 }}>
             Clinical Reports & Approvals
@@ -190,7 +263,7 @@ function AdminReportApprovals() {
       </div>
 
       {/* Stats Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "25px" }}>
+      <div className="admin-report-approvals-stats">
         <div
           onClick={() => setFilterStatus("pending_approval")}
           style={{
@@ -273,8 +346,8 @@ function AdminReportApprovals() {
       </div>
 
       {/* Controls */}
-      <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: "12px", border: "1px solid #e2e8f0", marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px" }}>
-        <div style={{ position: "relative", width: "350px" }}>
+      <div className="admin-report-approvals-controls">
+        <div className="admin-report-approvals-search">
           <i className="bi bi-search" style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}></i>
           <input
             type="text"
@@ -285,7 +358,7 @@ function AdminReportApprovals() {
           />
         </div>
 
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div className="admin-report-approvals-tabs">
           {["pending_approval", "approved", "rejected", "all"].map((tab) => (
             <button
               key={tab}
@@ -327,7 +400,8 @@ function AdminReportApprovals() {
             <p style={{ fontSize: "13px" }}>There are no reports matching the selected filter criteria.</p>
           </div>
         ) : (
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
+          <div className="hms-table-scroll">
+          <table style={{ width: "100%", minWidth: "820px", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
             <thead>
               <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569", fontWeight: "600" }}>
                 <th style={{ padding: "14px 20px" }}>REPORT ID</th>
@@ -461,6 +535,7 @@ function AdminReportApprovals() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -479,14 +554,16 @@ function AdminReportApprovals() {
           }}
         >
           <div
+            className="modal-box"
             style={{
               background: "#ffffff",
               borderRadius: "16px",
               width: "750px",
+              maxWidth: "100%",
               maxHeight: "90vh",
               overflowY: "auto",
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-              padding: "28px",
+              padding: "24px",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid #e2e8f0", paddingBottom: "16px", marginBottom: "20px" }}>
@@ -505,7 +582,7 @@ function AdminReportApprovals() {
             </div>
 
             {/* Patient & Doctor metadata */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", background: "#f8fafc", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
+            <div className="hms-approval-meta-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", background: "#f8fafc", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
               <div>
                 <div style={{ fontSize: "11px", color: "#64748b", fontWeight: "600" }}>PATIENT INFORMATION</div>
                 <div style={{ fontSize: "14px", fontWeight: "600", color: "#1e293b", marginTop: "4px" }}>{selectedReport.patient?.name}</div>
@@ -622,10 +699,12 @@ function AdminReportApprovals() {
           }}
         >
           <div
+            className="modal-box"
             style={{
               background: "#ffffff",
               borderRadius: "14px",
               width: "480px",
+              maxWidth: "100%",
               padding: "24px",
               boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
             }}

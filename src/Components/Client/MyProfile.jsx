@@ -759,11 +759,19 @@ function MyProfile() {
           }
         }
 
-        @media (max-width: 800px) {
+        @media (max-width: 992px) {
+          .main-content {
+            margin-left: 76px;
+            margin-top: 70px;
+            padding: 22px 20px;
+          }
+        }
+
+        @media (max-width: 768px) {
           .main-content {
             margin-left: 0;
             margin-top: 70px;
-            padding: 20px;
+            padding: 18px 14px;
           }
         }
 

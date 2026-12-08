@@ -5,6 +5,7 @@ import dashboardService from "../../Services/dashboardService";
 import appointmentService from "../../Services/appointmentService";
 import prescriptionService from "../../Services/prescriptionService";
 import medicalReportService from "../../Services/medicalReportService";
+import doctorService from "../../Services/doctorService";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
@@ -30,16 +31,18 @@ function ClientDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [reports, setReports] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [statsRes, aptsRes, presRes, reportsRes] = await Promise.allSettled([
+      const [statsRes, aptsRes, presRes, reportsRes, doctorsRes] = await Promise.allSettled([
         dashboardService.getClientStats(),
         appointmentService.getAppointments(),
         prescriptionService.getPrescriptions(),
         medicalReportService.getReports(),
+        doctorService.getDoctors(),
       ]);
 
       let directReportsCount = 0;
@@ -67,6 +70,9 @@ function ClientDashboard() {
       }
       if (presRes.status === "fulfilled" && presRes.value?.data) {
         setPrescriptions(presRes.value.data);
+      }
+      if (doctorsRes.status === "fulfilled" && Array.isArray(doctorsRes.value?.data)) {
+        setDoctors(doctorsRes.value.data);
       }
     } catch (err) {
       console.error("Error loading client dashboard:", err);
@@ -132,6 +138,16 @@ function ClientDashboard() {
 
   const goTo = (path) => {
     navigate(path);
+  };
+
+  const getDoctorAvailability = (doctorName) => {
+    if (!doctorName || doctors.length === 0) return null;
+    const cleanTarget = String(doctorName).replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+    const found = doctors.find((d) => {
+      const cleanName = String(d.name || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+      return d.name === doctorName || cleanName === cleanTarget;
+    });
+    return found ? found.status || "Available" : null;
   };
 
   return (
@@ -680,6 +696,9 @@ function ClientDashboard() {
           .profile-row {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
             padding: 7px 0;
           }
 
@@ -692,6 +711,8 @@ function ClientDashboard() {
             font-size: 11px;
             color: #334155;
             font-weight: 600;
+            overflow-wrap: anywhere;
+            text-align: right;
           }
 
           .profile-btn {
@@ -721,11 +742,6 @@ function ClientDashboard() {
           /* ================= RESPONSIVE ================= */
 
           @media (max-width: 1100px) {
-            .main-content {
-              margin-left: 0;
-              margin-top: 70px;
-            }
-
             .stats-grid {
               grid-template-columns: repeat(2, 1fr);
             }
@@ -735,15 +751,35 @@ function ClientDashboard() {
             }
           }
 
-          @media (max-width: 700px) {
+          @media (max-width: 992px) {
+            .main-content {
+              margin-left: 76px;
+              margin-top: 70px;
+            }
+          }
+
+          @media (max-width: 768px) {
+            .main-content {
+              margin-left: 0;
+              margin-top: 70px;
+              width: 100%;
+              min-width: 0;
+            }
+
+            .left-section,
+            .right-section {
+              min-width: 0;
+              width: 100%;
+            }
+
             .client-dashboard {
-              padding: 18px;
+              padding: 18px 14px;
             }
 
             .welcome-health-card {
               flex-direction: column;
               align-items: flex-start;
-              padding: 22px;
+              padding: 20px;
             }
 
             .health-message {
@@ -751,7 +787,7 @@ function ClientDashboard() {
             }
 
             .welcome-content h1 {
-              font-size: 23px;
+              font-size: 22px;
             }
 
             .stats-grid {
@@ -765,6 +801,12 @@ function ClientDashboard() {
             }
 
             .appointment-details {
+              width: 100%;
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
               text-align: left;
             }
           }
@@ -772,7 +814,7 @@ function ClientDashboard() {
           @media (max-width: 600px) {
             .main-content {
               margin-left: 0;
-              margin-top: 60px;
+              margin-top: 70px;
             }
 
             .client-dashboard {
@@ -951,7 +993,39 @@ function ClientDashboard() {
                           <FontAwesomeIcon icon={faUserDoctor} />
                         </div>
                         <div>
-                          <h3>{apt.doctorName || "Doctor"}</h3>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <h3>{apt.doctorName || "Doctor"}</h3>
+                            {(() => {
+                              const liveStatus = getDoctorAvailability(apt.doctorName);
+                              if (!liveStatus) return null;
+                              const isAvail = liveStatus.toLowerCase() === "available";
+                              return (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "5px",
+                                    padding: "2px 8px",
+                                    borderRadius: "999px",
+                                    fontSize: "11px",
+                                    fontWeight: "600",
+                                    backgroundColor: isAvail ? "#dcfce7" : "#fee2e2",
+                                    color: isAvail ? "#15803d" : "#dc2626",
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      width: "6px",
+                                      height: "6px",
+                                      borderRadius: "50%",
+                                      backgroundColor: isAvail ? "#16a34a" : "#dc2626",
+                                    }}
+                                  />
+                                  {liveStatus}
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <p>
                             <strong>{apt.department || "Consultation"}</strong>
                           </p>
@@ -1092,6 +1166,83 @@ function ClientDashboard() {
                   View Profile
                 </button>
 
+              </div>
+
+              {/* DOCTOR AVAILABILITY */}
+              <div className="dashboard-card">
+                <div className="card-header">
+                  <h2>Doctor Availability</h2>
+                  <button
+                    className="view-all"
+                    onClick={() => goTo("/clintDoctors")}
+                  >
+                    View All
+                  </button>
+                </div>
+
+                {doctors.length === 0 ? (
+                  <div style={{ padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
+                    No doctor availability data loaded.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    {doctors.slice(0, 6).map((doc) => {
+                      const docStatus = doc.status || "Available";
+                      const isAvail = docStatus.toLowerCase() === "available";
+                      return (
+                        <div
+                          key={doc._id || doc.id || doc.doctorId || doc.name}
+                          onClick={() => goTo("/clintDoctors")}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "10px",
+                            padding: "10px 12px",
+                            borderRadius: "10px",
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#1e293b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {doc.name}
+                            </div>
+                            <div style={{ fontSize: "12px", color: "#64748b" }}>
+                              {doc.department || doc.specialization || "General"}
+                            </div>
+                          </div>
+
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              padding: "3px 9px",
+                              borderRadius: "999px",
+                              fontSize: "11.5px",
+                              fontWeight: "700",
+                              flexShrink: 0,
+                              backgroundColor: isAvail ? "#dcfce7" : "#fee2e2",
+                              color: isAvail ? "#15803d" : "#dc2626",
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: "6px",
+                                height: "6px",
+                                borderRadius: "50%",
+                                backgroundColor: isAvail ? "#16a34a" : "#dc2626",
+                              }}
+                            />
+                            {docStatus}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
             </div>

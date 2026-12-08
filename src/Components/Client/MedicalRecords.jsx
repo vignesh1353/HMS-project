@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faClipboard,
@@ -7,7 +8,13 @@ import {
 import medicalRecordService from "../../Services/medicalRecordService";
 
 function MedicalRecords() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -746,38 +753,39 @@ function MedicalRecords() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1000px) {
-
           .records-list {
             grid-template-columns: 1fr;
           }
-
         }
 
-        @media (max-width: 800px) {
+        @media (max-width: 992px) {
+          .main-content {
+            margin-left: 76px;
+            margin-top: 70px;
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
           .main-content {
             margin-left: 0;
-
             margin-top: 70px;
-
-            padding: 20px;
+            padding: 18px 14px;
           }
 
           .search-wrapper {
-            width: 300px;
+            width: 100%;
             max-width: 100%;
           }
 
           .search-input {
-            width: 300px;
-
+            width: 100%;
             max-width: 100%;
           }
 
           .page-header {
             padding: 20px;
           }
-
         }
 
         @media (max-width: 550px) {

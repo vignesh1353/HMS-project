@@ -1,54 +1,50 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { 
- faCheck
-  } from "@fortawesome/free-solid-svg-icons";
+import {
+  faCheck
+} from "@fortawesome/free-solid-svg-icons";
 import billingService from "../../Services/billingService";
 import patientService from "../../Services/patientService";
+import doctorService from "../../Services/doctorService";
+import appointmentService from "../../Services/appointmentService";
 
 /* =========================================================
    COUNTER COMPONENT
    ========================================================= */
 
 function Counter({ value }) {
-  const [count, setCount] = useState(0);
-
-  const valueRef = useRef(value);
-  const hasAnimated = useRef(false);
+  const numericValue = Number(value) || 0;
+  const [count, setCount] = useState(numericValue);
+  const currentRef = useRef(numericValue);
 
   useEffect(() => {
-    valueRef.current = value;
+    const target = Number(value) || 0;
+    const start = currentRef.current;
 
-    if (hasAnimated.current) {
-      setCount(value);
+    if (start === target) {
+      setCount(target);
       return;
     }
 
-    hasAnimated.current = true;
-
-    let current = 0;
-    const duration = 1000;
-    const steps = 30;
-    const increment = value / steps;
+    const steps = 20;
+    const diff = target - start;
+    let step = 0;
 
     const timer = setInterval(() => {
-      current += increment;
-
-      if (current >= valueRef.current) {
-        setCount(valueRef.current);
+      step += 1;
+      if (step >= steps) {
+        currentRef.current = target;
+        setCount(target);
         clearInterval(timer);
       } else {
-        setCount(Math.floor(current));
+        const nextVal = Math.round(start + (diff * step) / steps);
+        currentRef.current = nextVal;
+        setCount(nextVal);
       }
-    }, duration / steps);
+    }, 25);
 
     return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (hasAnimated.current) {
-      setCount(value);
-    }
   }, [value]);
 
   return <span>{count}</span>;
@@ -60,8 +56,14 @@ function Counter({ value }) {
    ========================================================= */
 
 function Billing() {
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [statusFilter, setStatusFilter] = useState("All");
 
-  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const [selectedBill, setSelectedBill] = useState(null);
 
@@ -74,6 +76,9 @@ function Billing() {
   const [toast, setToast] = useState(null);
 
   const [patients, setPatients] = useState([]);
+  const [doctors, setDoctors] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [selectedPatientKey, setSelectedPatientKey] = useState("");
 
 
   /* =========================================================
@@ -156,10 +161,95 @@ function Billing() {
     }
   };
 
+  const fetchDoctors = async () => {
+    try {
+      const res = await doctorService.getDoctors();
+      if (res && res.data) {
+        setDoctors(res.data);
+      }
+    } catch (err) {
+      console.error("Error fetching doctors:", err);
+    }
+  };
+
+  const fetchAppointments = async () => {
+    try {
+      const res = await appointmentService.getAppointments();
+      if (res && res.data) {
+        setAppointments(res.data);
+      }
+    } catch (err) {
+      console.error("Error fetching appointments:", err);
+    }
+  };
+
   useEffect(() => {
     fetchBills();
     fetchPatients();
+    fetchDoctors();
+    fetchAppointments();
   }, []);
+
+  // Build unique list of doctor names from live Doctors collection
+  const doctorOptions = React.useMemo(() => {
+    const names = doctors
+      .map((d) => (d?.name || "").trim())
+      .filter(Boolean);
+    return Array.from(new Set(names));
+  }, [doctors]);
+
+  // Resolve assigned doctor for a patient from their active/latest appointment or patient profile
+  const getAssignedDoctorForPatient = (patient) => {
+    if (!patient) return { doctor: "", department: "" };
+
+    const patIdStr = String(patient._id || "");
+    const patCode = (patient.patientId || "").toLowerCase();
+    const patPhone = (patient.phone || "").trim();
+    const patName = (patient.name || "").trim().toLowerCase();
+
+    const patientApts = appointments.filter((apt) => {
+      const aptPatId = String(apt.patient?._id || apt.patient || "");
+      const aptPatCode = (apt.patient?.patientId || "").toLowerCase();
+      const aptPhone = (apt.patientPhone || "").trim();
+      const aptName = (apt.patientName || "").trim().toLowerCase();
+
+      return (
+        (patIdStr && aptPatId === patIdStr) ||
+        (patCode && aptPatCode === patCode) ||
+        (patPhone && aptPhone === patPhone) ||
+        (patName && aptName === patName)
+      );
+    });
+
+    const nonRejectedApts = patientApts.filter(
+      (a) => !["rejected", "cancelled"].includes((a.status || "").toLowerCase())
+    );
+    const assignedApt =
+      nonRejectedApts.find((a) =>
+        ["approved", "doctor_assigned", "room_assigned", "in_progress", "completed", "confirmed"].includes(
+          (a.status || "").toLowerCase()
+        )
+      ) || nonRejectedApts[0];
+
+    if (assignedApt) {
+      const assignedDocName =
+        assignedApt.assignedDoctor?.name ||
+        assignedApt.doctor?.name ||
+        assignedApt.doctorName ||
+        "";
+      if (assignedDocName) {
+        return {
+          doctor: assignedDocName,
+          department: assignedApt.department || patient.department || "General Medicine",
+        };
+      }
+    }
+
+    return {
+      doctor: patient.doctor || doctorOptions[0] || "Dr. Rajesh Kumar",
+      department: patient.department || "General Medicine",
+    };
+  };
 
 
   /* =========================================================
@@ -169,52 +259,50 @@ function Billing() {
   const totalBills = bills.length;
 
   const paidBills = bills.filter(
-    (bill) => bill.paymentStatus === "Paid"
+    (bill) => (bill.paymentStatus || "").toLowerCase() === "paid"
   ).length;
 
   const pendingBills = bills.filter(
-    (bill) => bill.paymentStatus === "Pending"
+    (bill) => (bill.paymentStatus || "").toLowerCase() === "pending"
   ).length;
 
   const totalRevenue = bills.reduce(
-    (total, bill) =>
-      total + Number(bill.totalAmount),
+    (total, bill) => total + (Number(bill.totalAmount) || 0),
     0
   );
 
 
   /* =========================================================
-     SEARCH
+     SEARCH & FILTER
      ========================================================= */
 
   const filteredBills = bills.filter((bill) => {
+    const searchText = search.toLowerCase();
 
-    const searchText =
-      search.toLowerCase();
+    const matchesSearch =
+      !searchText ||
+      (bill.billNumber || "").toLowerCase().includes(searchText) ||
+      (bill.patientName || "").toLowerCase().includes(searchText) ||
+      (bill.patientId || "").toLowerCase().includes(searchText) ||
+      (bill.doctor || "").toLowerCase().includes(searchText) ||
+      (bill.paymentStatus || "").toLowerCase().includes(searchText) ||
+      (bill.age && String(bill.age).includes(searchText));
 
-    return (
-      bill.billNumber
-        .toLowerCase()
-        .includes(searchText) ||
+    const paySt = (bill.paymentStatus || "").toLowerCase();
+    const isApproved = bill.approvalStatus === "Approved" || bill.isApproved === true;
 
-      bill.patientName
-        .toLowerCase()
-        .includes(searchText) ||
+    let matchesStatus = true;
+    if (statusFilter === "Paid") {
+      matchesStatus = paySt === "paid";
+    } else if (statusFilter === "Pending") {
+      matchesStatus = paySt === "pending";
+    } else if (statusFilter === "PendingApproval") {
+      matchesStatus = !isApproved;
+    } else if (statusFilter === "Approved") {
+      matchesStatus = isApproved;
+    }
 
-      bill.patientId
-        .toLowerCase()
-        .includes(searchText) ||
-
-      bill.doctor
-        .toLowerCase()
-        .includes(searchText) ||
-
-      bill.paymentStatus
-        .toLowerCase()
-        .includes(searchText) ||
-
-      (bill.age && String(bill.age).includes(searchText))
-    );
+    return matchesSearch && matchesStatus;
   });
 
 
@@ -251,23 +339,53 @@ function Billing() {
       const t = Number(field === "testCharges" ? value : updated.testCharges) || 0;
       updated.totalAmount = c + r + m + t;
       return updated;
+      const consultation = Number(field === "consultation" ? value : updated.consultation) || 0;
+      const roomCharges = Number(field === "roomCharges" ? value : updated.roomCharges) || 0;
+      const medicineCharges = Number(field === "medicineCharges" ? value : updated.medicineCharges) || 0;
+      const testCharges = Number(field === "testCharges" ? value : updated.testCharges) || 0;
+      const totalAmount = consultation + roomCharges + medicineCharges + testCharges;
+      return { ...updated, totalAmount };
+    });
+  };
+
+  const handleEditChargeChange = (field, value) => {
+    setEditBill((prev) => {
+      const updated = { ...prev, [field]: value };
+      const consultation = Number(field === "consultation" ? value : updated.consultation) || 0;
+      const roomCharges = Number(field === "roomCharges" ? value : updated.roomCharges) || 0;
+      const medicineCharges = Number(field === "medicineCharges" ? value : updated.medicineCharges) || 0;
+      const testCharges = Number(field === "testCharges" ? value : updated.testCharges) || 0;
+      const totalAmount = consultation + roomCharges + medicineCharges + testCharges;
+      return { ...updated, totalAmount };
     });
   };
 
   const handlePatientSelect = (e) => {
     const selectedPatId = e.target.value;
-    if (!selectedPatId) return;
+    setSelectedPatientKey(selectedPatId);
+    if (!selectedPatId) {
+      setNewBill((prev) => ({
+        ...prev,
+        patientName: "",
+        patientId: "",
+        age: "",
+        doctor: doctorOptions[0] || prev.doctor,
+        department: "General Medicine",
+      }));
+      return;
+    }
     const found = patients.find(
       (p) => p.patientId === selectedPatId || p._id === selectedPatId
     );
     if (found) {
+      const assigned = getAssignedDoctorForPatient(found);
       setNewBill((prev) => ({
         ...prev,
-        patientName: found.name,
-        patientId: found.patientId || found._id,
-        age: found.age !== undefined && found.age !== null ? found.age : prev.age,
-        doctor: found.doctor || prev.doctor,
-        department: found.department || "General Medicine",
+        patientName: found.name || "",
+        patientId: found.patientId || found._id || "",
+        age: found.age !== undefined && found.age !== null ? found.age : "",
+        doctor: assigned.doctor || prev.doctor,
+        department: assigned.department || "General Medicine",
       }));
     }
   };
@@ -296,7 +414,9 @@ function Billing() {
       const m = Number(newBill.medicineCharges) || 0;
       const t = Number(newBill.testCharges) || 0;
       const calculatedTotal = Number(newBill.totalAmount) || (c + r + m + t);
+      const totalAmount = c + r + m + t;
 
+      const chosenPaymentStatus = newBill.paymentStatus || "Paid";
       const res = await billingService.createBill({
         billNumber: newBill.billNumber || undefined,
         patientName: newBill.patientName,
@@ -310,7 +430,9 @@ function Billing() {
         medicineCharges: m,
         testCharges: t,
         totalAmount: calculatedTotal,
-        paymentStatus: newBill.paymentStatus || "Paid",
+        totalAmount,
+        paymentStatus: chosenPaymentStatus,
+        paymentMethod: chosenPaymentStatus === "Pending" ? "Not Paid" : "Cash",
         approvalStatus: "Pending",
         isApproved: false,
       });
@@ -328,13 +450,14 @@ function Billing() {
       }
 
       setShowAddBill(false);
+      setSelectedPatientKey("");
 
       setNewBill({
         billNumber: "",
         patientName: "",
         patientId: "",
         age: "",
-        doctor: "Dr. Rajesh Kumar",
+        doctor: doctorOptions[0] || "Dr. Rajesh Kumar",
         billDate: new Date().toLocaleDateString("en-US", {
           month: "short",
           day: "2-digit",
@@ -382,12 +505,32 @@ function Billing() {
     }
   };
 
+  const handleMarkAsPaid = async (bill) => {
+    try {
+      const billId = bill._id || bill.id;
+      const res = await billingService.updatePaymentStatus(billId, "Paid", "Cash");
+      const updated = res && res.data
+        ? { ...res.data, id: res.data._id || res.data.id }
+        : { ...bill, paymentStatus: "Paid", paymentMethod: "Cash" };
+
+      setBills((prevBills) =>
+        prevBills.map((b) =>
+          b.id === billId || b._id === billId ? updated : b
+        )
+      );
+      showToast(`Bill #${bill.billNumber} marked as Paid!`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update payment status!", "error");
+    }
+  };
+
 
   /* =========================================================
      OPEN EDIT BILL
      ========================================================= */
 
   const openEditBill = (bill) => {
+    fetchDoctors();
     setEditBill({
       id: bill._id || bill.id,
       billNumber: bill.billNumber,
@@ -441,6 +584,7 @@ function Billing() {
         testCharges: Number(editBill.testCharges) || 0,
         totalAmount: Number(editBill.totalAmount),
         paymentStatus: editBill.paymentStatus,
+        paymentMethod: editBill.paymentStatus === "Pending" ? "Not Paid" : "Cash",
       });
 
       const updated = res.data ? { ...res.data, id: res.data._id || res.data.id } : editBill;
@@ -2154,120 +2298,69 @@ function Billing() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1200px) {
-
-          .billing-page {
-
-            padding-left: 220px;
-          }
-
           .stats-grid {
-
-            grid-template-columns:
-              repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr);
           }
-
         }
 
-
-        @media (max-width: 900px) {
-
+        @media (max-width: 992px) {
           .billing-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
+          .billing-page {
             margin-left: 0;
-
             width: 100%;
-
-            padding:
-              20px 18px 18px;
+            padding: 18px 14px;
           }
-
-        }
-
-
-        @media (max-width: 700px) {
-
-          .billing-page {
-
-            padding:
-              70px 18px 18px 18px;
-          }
-
 
           .billing-header {
-
-            flex-direction:
-              column;
-
+            flex-direction: column;
             align-items: stretch;
-
             gap: 15px;
-
             padding: 20px;
           }
 
-
           .add-bill-btn {
-
             width: 100%;
-
             justify-content: center;
           }
 
-
           .stats-grid {
-
-            grid-template-columns:
-              1fr;
+            grid-template-columns: 1fr;
           }
 
-
           .billing-toolbar {
-
-            flex-direction:
-              column;
-
+            flex-direction: column;
             align-items: stretch;
           }
 
-
           .search-box {
-
             width: 100%;
           }
 
-
           .details-grid {
-
-            grid-template-columns:
-              1fr;
+            grid-template-columns: 1fr;
           }
-
 
           .form-grid {
-
-            grid-template-columns:
-              1fr;
+            grid-template-columns: 1fr;
           }
-
 
           .form-group.full {
-
-            grid-column:
-              span 1;
+            grid-column: span 1;
           }
-
 
           .toast {
-
             top: 15px;
-
             right: 15px;
-
             left: 15px;
-
             min-width: auto;
           }
-
         }
 
         `}
@@ -2300,9 +2393,17 @@ function Billing() {
 
           <button
             className="add-bill-btn"
-            onClick={() =>
-              setShowAddBill(true)
-            }
+            onClick={() => {
+              fetchPatients();
+              fetchDoctors();
+              fetchAppointments();
+              setSelectedPatientKey("");
+              setNewBill((prev) => ({
+                ...prev,
+                doctor: prev.doctor || doctorOptions[0] || "Dr. Rajesh Kumar",
+              }));
+              setShowAddBill(true);
+            }}
           >
 
             <span className="add-icon">
@@ -2323,7 +2424,15 @@ function Billing() {
         <div className="stats-grid">
 
 
-          <div className="stat-card">
+          <div
+            className="stat-card"
+            onClick={() => setStatusFilter("All")}
+            style={{
+              cursor: "pointer",
+              outline: statusFilter === "All" ? "2px solid #1976d2" : "none",
+            }}
+            title="Show all bills"
+          >
 
             <div className="stat-icon blue-icon">
               <i class="bi bi-receipt"></i>
@@ -2348,10 +2457,18 @@ function Billing() {
           </div>
 
 
-          <div className="stat-card">
+          <div
+            className="stat-card"
+            onClick={() => setStatusFilter(statusFilter === "Paid" ? "All" : "Paid")}
+            style={{
+              cursor: "pointer",
+              outline: statusFilter === "Paid" ? "2px solid #2e7d32" : "none",
+            }}
+            title="Filter Paid bills"
+          >
 
             <div className="stat-icon green-icon">
-              <FontAwesomeIcon icon={faCheck}/>
+              <FontAwesomeIcon icon={faCheck} />
             </div>
 
             <div className="stat-info">
@@ -2373,7 +2490,15 @@ function Billing() {
           </div>
 
 
-          <div className="stat-card">
+          <div
+            className="stat-card"
+            onClick={() => setStatusFilter(statusFilter === "Pending" ? "All" : "Pending")}
+            style={{
+              cursor: "pointer",
+              outline: statusFilter === "Pending" ? "2px solid #f57c00" : "none",
+            }}
+            title="Filter Pending payment bills"
+          >
 
             <div className="stat-icon orange-icon">
               <i class="bi bi-hourglass-split"></i>
@@ -2430,7 +2555,7 @@ function Billing() {
         <div className="billing-card">
 
 
-          <div className="billing-toolbar">
+          <div className="billing-toolbar" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
 
 
             <div className="search-box">
@@ -2451,6 +2576,29 @@ function Billing() {
               />
 
             </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{
+                height: "40px",
+                padding: "0 14px",
+                borderRadius: "9px",
+                border: "1px solid #dbe3ec",
+                background: "#f8fafc",
+                color: "#334155",
+                fontSize: "13px",
+                fontWeight: "600",
+                outline: "none",
+                cursor: "pointer",
+              }}
+            >
+              <option value="All">All Bills ({bills.length})</option>
+              <option value="Paid">Paid ({paidBills})</option>
+              <option value="Pending">Pending Payment ({pendingBills})</option>
+              <option value="PendingApproval">Pending Approval ({bills.filter((b) => b.approvalStatus !== "Approved" && !b.isApproved).length})</option>
+              <option value="Approved">Approved ({bills.filter((b) => b.approvalStatus === "Approved" || b.isApproved).length})</option>
+            </select>
 
 
           </div>
@@ -2621,10 +2769,9 @@ function Billing() {
 
                           <span
                             className={
-                              `status ${
-                                getStatusClass(
-                                  bill.paymentStatus
-                                )
+                              `status ${getStatusClass(
+                                bill.paymentStatus
+                              )
                               }`
                             }
                           >
@@ -2670,6 +2817,16 @@ function Billing() {
                                 title={`Approved and sent specifically to ${bill.patientName} (${bill.patientId}) in MyBilling`}
                               >
                                 <i className="bi bi-check2-all"></i> Sent to {bill.patientId}
+                              </button>
+                            )}
+
+                            {(bill.paymentStatus || "").toLowerCase() === "pending" && (
+                              <button
+                                className="action-btn approve-btn"
+                                onClick={() => handleMarkAsPaid(bill)}
+                                title="Mark payment as Paid"
+                              >
+                                <i className="bi bi-cash-coin"></i> Mark Paid
                               </button>
                             )}
 
@@ -2779,10 +2936,10 @@ function Billing() {
 
                 <div className="form-group full">
                   <label>Select Registered Patient (Auto-fill)</label>
-                  <select onChange={handlePatientSelect} defaultValue="">
+                  <select value={selectedPatientKey} onChange={handlePatientSelect}>
                     <option value="">-- Choose Existing Patient (or enter details manually) --</option>
                     {patients.map((pat) => (
-                      <option key={pat.patientId || pat._id} value={pat.patientId || pat._id}>
+                      <option key={pat._id || pat.patientId} value={pat.patientId || pat._id}>
                         {pat.patientId} — {pat.name} ({pat.phone || pat.email})
                       </option>
                     ))}
@@ -2890,40 +3047,21 @@ function Billing() {
                     onChange={(e) =>
                       setNewBill({
                         ...newBill,
-                        doctor:
-                          e.target.value,
+                        doctor: e.target.value,
                       })
                     }
                   >
-
-                    <option>
-                      Dr. Rajesh Kumar
-                    </option>
-
-                    <option>
-                      Dr. Meena Sharma
-                    </option>
-
-                    <option>
-                      Dr. Suresh Kumar
-                    </option>
-
-                    <option>
-                      Dr. Anitha
-                    </option>
-
-                    <option>
-                      Dr. Karthik
-                    </option>
-
-                    <option>
-                      Dr. Priya
-                    </option>
-
-                    <option>
-                      Dr. Lakshmi
-                    </option>
-
+                    {newBill.doctor && !doctorOptions.includes(newBill.doctor) && (
+                      <option value={newBill.doctor}>{newBill.doctor}</option>
+                    )}
+                    {doctorOptions.length === 0 && !newBill.doctor && (
+                      <option value="Dr. Rajesh Kumar">Dr. Rajesh Kumar</option>
+                    )}
+                    {doctorOptions.map((docName) => (
+                      <option key={docName} value={docName}>
+                        {docName}
+                      </option>
+                    ))}
                   </select>
 
                 </div>
@@ -3260,46 +3398,22 @@ function Billing() {
                   </label>
 
                   <select
-                    value={
-                      editBill.doctor
-                    }
+                    value={editBill.doctor}
                     onChange={(e) =>
                       setEditBill({
                         ...editBill,
-                        doctor:
-                          e.target.value,
+                        doctor: e.target.value,
                       })
                     }
                   >
-
-                    <option>
-                      Dr. Rajesh Kumar
-                    </option>
-
-                    <option>
-                      Dr. Meena Sharma
-                    </option>
-
-                    <option>
-                      Dr. Suresh Kumar
-                    </option>
-
-                    <option>
-                      Dr. Anitha
-                    </option>
-
-                    <option>
-                      Dr. Karthik
-                    </option>
-
-                    <option>
-                      Dr. Priya
-                    </option>
-
-                    <option>
-                      Dr. Lakshmi
-                    </option>
-
+                    {editBill.doctor && !doctorOptions.includes(editBill.doctor) && (
+                      <option value={editBill.doctor}>{editBill.doctor}</option>
+                    )}
+                    {doctorOptions.map((docName) => (
+                      <option key={docName} value={docName}>
+                        {docName}
+                      </option>
+                    ))}
                   </select>
 
                 </div>
@@ -3340,11 +3454,7 @@ function Billing() {
                       editBill.consultation
                     }
                     onChange={(e) =>
-                      setEditBill({
-                        ...editBill,
-                        consultation:
-                          e.target.value,
-                      })
+                      handleEditChargeChange("consultation", e.target.value)
                     }
                   />
 
@@ -3363,11 +3473,7 @@ function Billing() {
                       editBill.roomCharges
                     }
                     onChange={(e) =>
-                      setEditBill({
-                        ...editBill,
-                        roomCharges:
-                          e.target.value,
-                      })
+                      handleEditChargeChange("roomCharges", e.target.value)
                     }
                   />
 
@@ -3386,11 +3492,7 @@ function Billing() {
                       editBill.medicineCharges
                     }
                     onChange={(e) =>
-                      setEditBill({
-                        ...editBill,
-                        medicineCharges:
-                          e.target.value,
-                      })
+                      handleEditChargeChange("medicineCharges", e.target.value)
                     }
                   />
 
@@ -3409,11 +3511,7 @@ function Billing() {
                       editBill.testCharges
                     }
                     onChange={(e) =>
-                      setEditBill({
-                        ...editBill,
-                        testCharges:
-                          e.target.value,
-                      })
+                      handleEditChargeChange("testCharges", e.target.value)
                     }
                   />
 
@@ -3823,10 +3921,9 @@ function Billing() {
 
         <div
           className={
-            `toast ${
-              toast.type === "error"
-                ? "error"
-                : ""
+            `toast ${toast.type === "error"
+              ? "error"
+              : ""
             }`
           }
         >

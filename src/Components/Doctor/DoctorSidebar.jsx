@@ -2,7 +2,7 @@ import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
-function DoctorSidebar() {
+function DoctorSidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { logout } = useAuth();
@@ -11,8 +11,14 @@ function DoctorSidebar() {
     return location.pathname === path;
   };
 
+  const goTo = (path) => {
+    navigate(path);
+    if (onClose) onClose();
+  };
+
   const handleLogout = () => {
     logout();
+    if (onClose) onClose();
     navigate("/login");
   };
 
@@ -140,17 +146,83 @@ function DoctorSidebar() {
         .doctor-logout-btn:hover {
           background-color: #fef2f2;
         }
+
+        .doctor-sidebar-close {
+          display: none;
+        }
+
+        @media (max-width: 992px) and (min-width: 769px) {
+          .doctor-sidebar {
+            width: 76px;
+          }
+
+          .doctor-sidebar-header {
+            justify-content: center;
+            padding: 18px 10px;
+          }
+
+          .doctor-sidebar-brand-text,
+          .doctor-sidebar-label,
+          .doctor-nav-link span,
+          .doctor-logout-btn span {
+            display: none;
+          }
+
+          .doctor-nav-link,
+          .doctor-logout-btn {
+            justify-content: center;
+            padding: 13px 8px;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .doctor-sidebar {
+            width: 245px;
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+            z-index: 1250;
+            animation: none;
+            box-shadow: 4px 0 24px rgba(15, 23, 42, 0.15);
+          }
+
+          .doctor-sidebar.open {
+            transform: translateX(0);
+          }
+
+          .doctor-sidebar-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 16px;
+            cursor: pointer;
+            margin-left: auto;
+          }
+        }
       `}</style>
 
-      <aside className="doctor-sidebar">
+      <aside className={`doctor-sidebar ${isOpen ? "open" : ""}`}>
         <div className="doctor-sidebar-header">
           <div className="doctor-sidebar-logo">
             <i className="bi bi-hospital"></i>
           </div>
-          <div>
+          <div className="doctor-sidebar-brand-text">
             <div style={{ fontWeight: 800, fontSize: "20px", color: "#1976d2" }}>MedCare</div>
             <div style={{ fontSize: "11px", color: "#0284c7", fontWeight: 600 }}>Doctor Workspace</div>
           </div>
+          <button
+            type="button"
+            className="doctor-sidebar-close"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <i className="bi bi-x-lg"></i>
+          </button>
         </div>
 
         <div className="doctor-sidebar-nav">
@@ -158,7 +230,8 @@ function DoctorSidebar() {
 
           <button
             className={`doctor-nav-link ${isActive("/doctor/dashboard") ? "active" : ""}`}
-            onClick={() => navigate("/doctor/dashboard")}
+            onClick={() => goTo("/doctor/dashboard")}
+            title="Overview Dashboard"
           >
             <i className="bi bi-grid-1x2"></i>
             <span>Overview Dashboard</span>
@@ -166,7 +239,8 @@ function DoctorSidebar() {
 
           <button
             className={`doctor-nav-link ${isActive("/doctor/appointments") ? "active" : ""}`}
-            onClick={() => navigate("/doctor/appointments")}
+            onClick={() => goTo("/doctor/appointments")}
+            title="My Consultations"
           >
             <i className="bi bi-calendar2-check"></i>
             <span>My Consultations</span>
@@ -174,7 +248,8 @@ function DoctorSidebar() {
 
           <button
             className={`doctor-nav-link ${isActive("/doctor/reports") ? "active" : ""}`}
-            onClick={() => navigate("/doctor/reports")}
+            onClick={() => goTo("/doctor/reports")}
+            title="Clinical Reports"
           >
             <i className="bi bi-file-earmark-medical"></i>
             <span>Clinical Reports</span>
@@ -182,10 +257,20 @@ function DoctorSidebar() {
 
           <button
             className={`doctor-nav-link ${isActive("/doctor/prescriptions") ? "active" : ""}`}
-            onClick={() => navigate("/doctor/prescriptions")}
+            onClick={() => goTo("/doctor/prescriptions")}
+            title="Prescriptions"
           >
             <i className="bi bi-capsule"></i>
             <span>Prescriptions</span>
+          </button>
+
+          <button
+            className={`doctor-nav-link ${isActive("/doctor/profile") ? "active" : ""}`}
+            onClick={() => goTo("/doctor/profile")}
+            title="My Profile"
+          >
+            <i className="bi bi-person-circle"></i>
+            <span>My Profile</span>
           </button>
         </div>
 

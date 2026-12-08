@@ -1,11 +1,18 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import medicalReportService from "../../Services/medicalReportService";
 import medicineRequestService from "../../Services/medicineRequestService";
 
 function ClientReports() {
+  const [searchParams] = useSearchParams();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [medicineModal, setMedicineModal] = useState(null);
   const [medicineItems, setMedicineItems] = useState([
@@ -466,7 +473,7 @@ function ClientReports() {
         /* ================= REPORTS GRID ================= */
         .reports-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
           gap: 20px;
         }
 
@@ -946,11 +953,19 @@ function ClientReports() {
           }
         }
 
+        @media (max-width: 992px) {
+          .reports-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+
         @media (max-width: 768px) {
           .reports-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px 15px;
+            padding: 18px 14px;
           }
           .page-header {
             flex-direction: column;

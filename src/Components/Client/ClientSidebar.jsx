@@ -13,7 +13,7 @@ import {
   } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../../context/AuthContext";
 
-function ClientSidebar() {
+function ClientSidebar({ isOpen = false, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { logout } = useAuth();
@@ -22,12 +22,14 @@ function ClientSidebar() {
 
   const goTo = (path) => {
     navigate(path);
+    if (onClose) onClose();
   };
 
   // ================= LOGOUT =================
 
   const handleLogout = () => {
     logout();
+    if (onClose) onClose();
     navigate("/login");
   };
 
@@ -251,39 +253,29 @@ function ClientSidebar() {
             border-radius: 10px;
           }
 
-          /* ================= TABLET ================= */
+          /* ================= TABLET (ICON RAIL) ================= */
 
-          @media (max-width: 750px) {
-
+          @media (max-width: 992px) and (min-width: 769px) {
             .client-sidebar {
-              width: 75px;
-
-              padding: 25px 10px;
+              width: 76px;
+              padding: 22px 10px;
             }
 
             .client-logo-container {
               justify-content: center;
-
               padding-left: 0;
             }
 
-            .client-logo-text {
-              display: none;
-            }
-
-            .client-section-title {
+            .client-logo-text,
+            .client-section-title,
+            .client-menu-text {
               display: none;
             }
 
             .client-menu-item,
             .client-logout-item {
               justify-content: center;
-
               padding: 13px 8px;
-            }
-
-            .client-menu-text {
-              display: none;
             }
 
             .client-menu-icon {
@@ -291,27 +283,42 @@ function ClientSidebar() {
             }
           }
 
-          /* ================= MOBILE ================= */
+          /* ================= MOBILE DRAWER ================= */
 
-          @media (max-width: 480px) {
+          .client-sidebar-close {
+            display: none;
+          }
 
+          @media (max-width: 768px) {
             .client-sidebar {
-              width: 65px;
-
-              padding: 20px 7px;
+              width: 245px;
+              transform: translateX(-100%);
+              transition: transform 0.25s ease;
+              z-index: 1250;
+              box-shadow: 4px 0 24px rgba(15, 23, 42, 0.15);
             }
 
-            .client-logo-icon {
-              width: 42px;
-
-              height: 42px;
-
-              font-size: 24px;
+            .client-sidebar.open {
+              transform: translateX(0);
             }
 
-            .client-menu-item,
-            .client-logout-item {
-              padding: 12px 5px;
+            .client-logo-container {
+              justify-content: space-between;
+            }
+
+            .client-sidebar-close {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              width: 32px;
+              height: 32px;
+              border: 1px solid #e2e8f0;
+              border-radius: 8px;
+              background: #f8fafc;
+              color: #475569;
+              font-size: 16px;
+              cursor: pointer;
+              margin-left: auto;
             }
           }
         `}
@@ -319,19 +326,30 @@ function ClientSidebar() {
 
       {/* ================= SIDEBAR ================= */}
 
-      <aside className="client-sidebar">
+      <aside className={`client-sidebar ${isOpen ? "open" : ""}`}>
 
         {/* ================= LOGO ================= */}
 
         <div className="client-logo-container">
 
-          <div className="client-logo-icon">
-            +
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div className="client-logo-icon">
+              +
+            </div>
+
+            <h2 className="client-logo-text">
+              MedCare
+            </h2>
           </div>
 
-          <h2 className="client-logo-text">
-            MedCare
-          </h2>
+          <button
+            type="button"
+            className="client-sidebar-close"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <i className="bi bi-x-lg"></i>
+          </button>
 
         </div>
 

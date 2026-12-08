@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import appointmentService from "../../Services/appointmentService";
 
 function DoctorAppointments() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -665,16 +671,29 @@ function DoctorAppointments() {
           }
         }
 
+        @media (max-width: 992px) {
+          .doctor-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+
+          .modal-background {
+            left: 76px;
+          }
+        }
+
         @media (max-width: 768px) {
           .doctor-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px;
+            padding: 18px 14px;
           }
 
           .modal-background {
             left: 0;
-            top: 70px;
+            top: 0;
+            z-index: 1300;
           }
 
           .doctor-topbar {
@@ -685,6 +704,7 @@ function DoctorAppointments() {
 
           .doctor-toolbar {
             width: 100%;
+            flex-wrap: wrap;
           }
 
           .search-wrapper {

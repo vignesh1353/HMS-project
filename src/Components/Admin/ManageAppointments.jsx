@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
  faCheck
@@ -53,8 +54,14 @@ function Counter({ value }) {
    ========================================================= */
 
 function ManageAppointments() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [status, setStatus] = useState("All");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const [selectedAppointment, setSelectedAppointment] =
     useState(null);
@@ -1772,34 +1779,24 @@ function ManageAppointments() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1200px) {
-
-          .appointments-page {
-            padding-left: 220px;
-          }
-
           .stats-grid {
-            grid-template-columns:
-              repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr);
           }
         }
 
+        @media (max-width: 992px) {
+          .appointments-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
 
-        @media (max-width: 900px) {
-
+        @media (max-width: 768px) {
           .appointments-page {
             margin-left: 0;
             width: 100%;
-            padding:
-              20px 18px 18px;
-          }
-        }
-
-
-        @media (max-width: 700px) {
-
-          .appointments-page {
-            padding:
-              70px 18px 18px 18px;
+            padding: 18px 14px;
           }
 
           .appointments-header {

@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import notificationService from "../../Services/notificationService";
+import GlobalSearchBar from "../Common/GlobalSearchBar";
 
-function DoctorNavbar() {
+function DoctorNavbar({ onToggleSidebar }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
@@ -88,7 +89,29 @@ function DoctorNavbar() {
         .doctor-nav-brand {
           display: flex;
           align-items: center;
-          gap: 18px;
+          gap: 12px;
+          flex: 1;
+          min-width: 0;
+        }
+        .doctor-mobile-menu-btn {
+          display: none;
+          width: 38px;
+          height: 38px;
+          border: 1px solid #e2e8f0;
+          border-radius: 9px;
+          background: #f8fafc;
+          color: #334155;
+          font-size: 20px;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s;
+        }
+        .doctor-mobile-menu-btn:hover {
+          background: #e3f2fd;
+          color: #1976d2;
+          border-color: #bbdefb;
         }
         .doctor-nav-search {
           width: 280px;
@@ -261,26 +284,61 @@ function DoctorNavbar() {
           background: #f1f5f9;
           color: #1976d2;
         }
-        @media (max-width: 800px) {
+        @media (max-width: 992px) {
           .doctor-navbar {
-            left: 0;
-            padding: 0 12px;
-          }
-          .doctor-nav-search {
-            display: none;
+            left: 76px;
+            padding: 0 20px;
           }
           .doctor-nav-badge {
             display: none;
+          }
+        }
+        @media (max-width: 768px) {
+          .doctor-navbar {
+            left: 0;
+            padding: 0 12px;
+            gap: 10px;
+          }
+          .doctor-mobile-menu-btn {
+            display: inline-flex;
+          }
+          .doctor-info-text,
+          .doctor-profile-btn .bi-chevron-down {
+            display: none;
+          }
+          .doctor-nav-actions {
+            gap: 8px;
+            flex-shrink: 0;
+          }
+        }
+        @media (max-width: 520px) {
+          .notif-btn,
+          .doctor-avatar,
+          .doctor-mobile-menu-btn {
+            width: 34px;
+            height: 34px;
+          }
+          .notif-panel {
+            position: fixed;
+            top: 68px;
+            left: 10px;
+            right: 10px;
+            width: auto;
           }
         }
       `}</style>
 
       <header className="doctor-navbar">
         <div className="doctor-nav-brand">
-          <label className="doctor-nav-search">
-            <i className="bi bi-search"></i>
-            <input type="search" placeholder="Search patients, doctors..." aria-label="Search" />
-          </label>
+          <button
+            type="button"
+            className="doctor-mobile-menu-btn"
+            onClick={onToggleSidebar}
+            aria-label="Toggle navigation menu"
+          >
+            <i className="bi bi-list"></i>
+          </button>
+          <GlobalSearchBar variant="doctor" />
           {/* <span className="doctor-nav-badge">Physician Station</span> */}
           <h2 className="doctor-nav-title">MedCare Clinical Workspace</h2>
         </div>
@@ -359,6 +417,15 @@ function DoctorNavbar() {
 
             {showDropdown && (
               <div className="profile-menu">
+                <div
+                  className="profile-menu-item"
+                  onClick={() => {
+                    setShowDropdown(false);
+                    navigate("/doctor/profile");
+                  }}
+                >
+                  <i className="bi bi-person-circle"></i> My Profile
+                </div>
                 <div
                   className="profile-menu-item"
                   onClick={() => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import medicalReportService from "../../Services/medicalReportService";
 
 /* =========================================================
@@ -51,10 +52,16 @@ function getInitials(name) {
 }
 
 function Reports() {
+  const [searchParams] = useSearchParams();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [selectedReport, setSelectedReport] = useState(null);
   const [deleteReport, setDeleteReport] = useState(null);
@@ -1133,25 +1140,24 @@ function Reports() {
 
         /* ================= RESPONSIVE ================= */
         @media (max-width: 1200px) {
-          .reports-page {
-            padding-left: 220px;
-          }
           .stats-grid {
             grid-template-columns: repeat(2, 1fr);
           }
         }
 
-        @media (max-width: 900px) {
+        @media (max-width: 992px) {
           .reports-page {
-            margin-left: 0;
-            width: 100%;
-            padding: 20px 18px 18px;
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
           }
         }
 
-        @media (max-width: 700px) {
+        @media (max-width: 768px) {
           .reports-page {
-            padding: 70px 18px 18px 18px;
+            margin-left: 0;
+            width: 100%;
+            padding: 18px 14px;
           }
           .reports-header {
             flex-direction: column;
@@ -1169,6 +1175,7 @@ function Reports() {
           .toolbar-left, .toolbar-right, .search-box {
             width: 100%;
             max-width: 100%;
+            min-width: 0;
           }
           .overview-grid {
             grid-template-columns: 1fr;

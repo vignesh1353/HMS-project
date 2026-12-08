@@ -1987,93 +1987,56 @@ function ManageRooms() {
         /* ================= RESPONSIVE ================= */
 
         @media (max-width: 1200px) {
-
-          .rooms-page {
-
-            padding-left: 220px;
-          }
-
           .stats-grid {
-
-            grid-template-columns:
-              repeat(2, 1fr);
+            grid-template-columns: repeat(2, 1fr);
           }
-
         }
 
-
-        @media (max-width: 900px) {
-
+        @media (max-width: 992px) {
           .rooms-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
 
+        @media (max-width: 768px) {
+          .rooms-page {
             margin-left: 0;
-
             width: 100%;
-
-            padding:
-              20px 18px 18px;
+            padding: 18px 14px;
           }
-
-        }
-
-
-        @media (max-width: 700px) {
-
-          .rooms-page {
-
-            padding:
-              70px 18px 18px 18px;
-          }
-
 
           .rooms-header {
-
             flex-direction: column;
-
             align-items: stretch;
-
             gap: 15px;
-
             padding: 20px;
           }
 
-
           .add-room-btn {
-
             width: 100%;
-
             justify-content: center;
           }
 
-
           .stats-grid {
-
             grid-template-columns: 1fr;
           }
 
-
           .rooms-toolbar {
-
             flex-direction: column;
-
             align-items: stretch;
           }
 
-
           .search-box {
-
             width: 100%;
           }
-
 
           .filter-area {
-
             width: 100%;
           }
 
-
           .filter-area select {
-
             width: 100%;
           }
 

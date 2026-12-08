@@ -523,12 +523,20 @@ function Dashboard() {
             }
           }
 
-          @media (max-width: 750px) {
+          @media (max-width: 992px) {
+            .dashboard-page {
+              margin-left: 76px;
+              width: calc(100% - 76px);
+              padding: 22px 20px;
+            }
+          }
+
+          @media (max-width: 768px) {
             .dashboard-page {
               margin-left: 0;
               margin-top: 70px;
               width: 100%;
-              padding: 20px;
+              padding: 18px 16px;
             }
 
             .cards {

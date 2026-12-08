@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import dashboardService from "../../Services/dashboardService";
 import appointmentService from "../../Services/appointmentService";
+import doctorService from "../../Services/doctorService";
 
 function DoctorDashboard() {
   const navigate = useNavigate();
@@ -13,6 +14,9 @@ function DoctorDashboard() {
   const [search, setSearch] = useState("");
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [lastSyncTime, setLastSyncTime] = useState(new Date());
+  const [doctorStatus, setDoctorStatus] = useState("Available");
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusToast, setStatusToast] = useState(null);
 
   // Animated stats
   const [animatedStats, setAnimatedStats] = useState({
@@ -24,9 +28,10 @@ function DoctorDashboard() {
   const loadDashboard = async (isInitial = false) => {
     try {
       if (isInitial) setLoading(true);
-      const [statsRes, aptsRes] = await Promise.allSettled([
+      const [statsRes, aptsRes, profileRes] = await Promise.allSettled([
         dashboardService.getDoctorStats(),
         appointmentService.getAppointments(),
+        doctorService.getMyProfile(),
       ]);
 
       if (statsRes.status === "fulfilled" && statsRes.value?.data) {
@@ -35,11 +40,41 @@ function DoctorDashboard() {
       if (aptsRes.status === "fulfilled" && aptsRes.value?.data) {
         setAppointments(aptsRes.value.data);
       }
+      if (profileRes.status === "fulfilled" && profileRes.value?.data?.status) {
+        setDoctorStatus(profileRes.value.data.status);
+      }
       setLastSyncTime(new Date());
     } catch (err) {
       console.error("Error loading doctor dashboard:", err);
     } finally {
       if (isInitial) setLoading(false);
+    }
+  };
+
+  const handleAvailabilityChange = async (nextStatus) => {
+    if (updatingStatus || doctorStatus === nextStatus) return;
+    const prevStatus = doctorStatus;
+    setDoctorStatus(nextStatus);
+    setUpdatingStatus(true);
+    try {
+      const res = await doctorService.updateMyProfile({ status: nextStatus });
+      const savedStatus = res?.data?.status || nextStatus;
+      setDoctorStatus(savedStatus);
+      setStatusToast({
+        message: `Availability updated to ${savedStatus}`,
+        type: savedStatus === "Available" ? "success" : "warning",
+      });
+      setTimeout(() => setStatusToast(null), 3000);
+    } catch (err) {
+      console.error("Error updating doctor availability:", err);
+      setDoctorStatus(prevStatus);
+      setStatusToast({
+        message: "Failed to update availability status.",
+        type: "error",
+      });
+      setTimeout(() => setStatusToast(null), 3000);
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -240,6 +275,99 @@ function DoctorDashboard() {
           background: #1565c0;
           transform: translateY(-2px);
           box-shadow: 0 6px 18px rgba(25, 118, 210, 0.35);
+        }
+
+        /* ================= AVAILABILITY CHECKBOX BAR ================= */
+        .availability-bar {
+          margin-top: 12px;
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .availability-current-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 12px;
+          border-radius: 999px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .availability-current-badge.is-available {
+          background: #dcfce7;
+          color: #15803d;
+          border: 1px solid #86efac;
+        }
+
+        .availability-current-badge.is-unavailable {
+          background: #fee2e2;
+          color: #dc2626;
+          border: 1px solid #fca5a5;
+        }
+
+        .availability-checkbox-group {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .availability-check-option {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 13px;
+          border-radius: 9px;
+          border: 1px solid #cbd5e1;
+          background: #ffffff;
+          color: #334155;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          user-select: none;
+          transition: all 0.2s ease;
+        }
+
+        .availability-check-option:hover {
+          border-color: #94a3b8;
+        }
+
+        .availability-check-option.active-available {
+          background: #f0fdf4;
+          border-color: #22c55e;
+          color: #15803d;
+        }
+
+        .availability-check-option.active-unavailable {
+          background: #fef2f2;
+          border-color: #ef4444;
+          color: #dc2626;
+        }
+
+        .availability-check-option input[type="checkbox"] {
+          width: 15px;
+          height: 15px;
+          cursor: pointer;
+          margin: 0;
+        }
+
+        .doctor-status-toast {
+          position: fixed;
+          top: 86px;
+          right: 24px;
+          z-index: 1200;
+          padding: 11px 18px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 600;
+          color: #ffffff;
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
 
         /* ================= STATS GRID ================= */
@@ -764,11 +892,19 @@ function DoctorDashboard() {
           }
         }
 
+        @media (max-width: 992px) {
+          .doctor-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+
         @media (max-width: 768px) {
           .doctor-page {
             margin-left: 0;
             width: 100%;
-            padding: 15px;
+            padding: 16px 14px;
           }
 
           .stats-grid {
@@ -778,10 +914,47 @@ function DoctorDashboard() {
           .doctor-header {
             flex-direction: column;
             align-items: flex-start;
+            gap: 14px;
+            padding: 18px 16px;
+            min-height: auto;
+          }
+
+          .header-title {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .header-title h1 {
+            font-size: 22px;
+          }
+
+          .availability-bar {
+            width: 100%;
+            gap: 8px;
+          }
+
+          .availability-checkbox-group {
+            width: 100%;
+          }
+
+          .availability-check-option {
+            flex: 1 1 120px;
+            justify-content: center;
           }
 
           .header-actions {
             width: 100%;
+            flex-wrap: wrap;
+          }
+
+          .header-actions .header-btn-outline,
+          .header-actions .header-btn-primary {
+            flex: 1 1 140px;
+            justify-content: center;
+          }
+
+          .consultations-card {
+            min-width: 0;
           }
 
           .search-box {
@@ -790,13 +963,50 @@ function DoctorDashboard() {
 
           .consultations-toolbar {
             flex-direction: column;
-            align-items: flex-start;
+            align-items: stretch;
+          }
+        }
+
+        @media (max-width: 520px) {
+          .doctor-page {
+            padding: 14px 12px;
+          }
+
+          .doctor-status-toast {
+            top: 76px;
+            left: 12px;
+            right: 12px;
+            max-width: calc(100vw - 24px);
+            justify-content: center;
           }
         }
         `}
       </style>
 
       <div className="doctor-page">
+        {statusToast && (
+          <div
+            className="doctor-status-toast"
+            style={{
+              background:
+                statusToast.type === "success"
+                  ? "#16a34a"
+                  : statusToast.type === "error"
+                  ? "#dc2626"
+                  : "#d97706",
+            }}
+          >
+            <i
+              className={`bi ${
+                statusToast.type === "success"
+                  ? "bi-check-circle-fill"
+                  : "bi-exclamation-circle-fill"
+              }`}
+            ></i>
+            <span>{statusToast.message}</span>
+          </div>
+        )}
+
         {/* ================= HEADER BANNER CARD ================= */}
         <div className="doctor-header">
           <div className="header-title">
@@ -804,6 +1014,56 @@ function DoctorDashboard() {
             <p>
               Welcome, {user?.name || "Doctor"} &bull; Department of {statsData?.department || user?.specialization || "Clinical Medicine"} &bull; Real-time consultation queue
             </p>
+
+            <div className="availability-bar">
+              <span
+                className={`availability-current-badge ${
+                  doctorStatus === "Available" ? "is-available" : "is-unavailable"
+                }`}
+              >
+                <span
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: doctorStatus === "Available" ? "#16a34a" : "#dc2626",
+                  }}
+                />
+                Status: {doctorStatus}
+              </span>
+
+              <div className="availability-checkbox-group">
+                <label
+                  className={`availability-check-option ${
+                    doctorStatus === "Available" ? "active-available" : ""
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={doctorStatus === "Available"}
+                    disabled={updatingStatus}
+                    onChange={() => handleAvailabilityChange("Available")}
+                    style={{ accentColor: "#16a34a" }}
+                  />
+                  Available
+                </label>
+
+                <label
+                  className={`availability-check-option ${
+                    doctorStatus === "Not Available" ? "active-unavailable" : ""
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={doctorStatus === "Not Available"}
+                    disabled={updatingStatus}
+                    onChange={() => handleAvailabilityChange("Not Available")}
+                    style={{ accentColor: "#dc2626" }}
+                  />
+                  Not Available
+                </label>
+              </div>
+            </div>
           </div>
 
           <div className="header-actions">

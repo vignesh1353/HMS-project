@@ -1,13 +1,20 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { 
+import {
   faUserDoctor,
   faCheck
-  } from "@fortawesome/free-solid-svg-icons";
+} from "@fortawesome/free-solid-svg-icons";
 import doctorService from "../../Services/doctorService";
 
 function Doctors() {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [showAddDoctor, setShowAddDoctor] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [editingDoctor, setEditingDoctor] = useState(null);
@@ -48,11 +55,17 @@ function Doctors() {
 
   useEffect(() => {
     fetchDoctors();
+    const onFocus = () => fetchDoctors();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   const [newDoctor, setNewDoctor] = useState({
     name: "",
+    age: "",
     experience: "",
+    qualification: "MBBS, MD",
+    specialization: "General Medicine",
     phone: "",
     email: "",
     status: "Available",
@@ -102,6 +115,9 @@ function Doctors() {
 
     return (
       doctor.name?.toLowerCase().includes(text) ||
+      doctor.qualification?.toLowerCase().includes(text) ||
+      doctor.specialization?.toLowerCase().includes(text) ||
+      doctor.doctorId?.toLowerCase().includes(text) ||
       doctor.status?.toLowerCase().includes(text)
     );
   });
@@ -111,7 +127,10 @@ function Doctors() {
   const resetDoctorForm = () => {
     setNewDoctor({
       name: "",
+      age: "",
       experience: "",
+      qualification: "MBBS, MD",
+      specialization: "General Medicine",
       phone: "",
       email: "",
       status: "Available",
@@ -129,9 +148,12 @@ function Doctors() {
 
     setNewDoctor({
       name: doctor.name.replace("Dr. ", ""),
+      age: doctor.age !== undefined && doctor.age !== null ? String(doctor.age) : "",
       experience: String(
         doctor.experience
-      ).replace(" Years", ""),
+      ).replace(/\s*Years?/i, ""),
+      qualification: doctor.qualification || "MBBS, MD",
+      specialization: doctor.specialization || doctor.department || "General Medicine",
       phone: doctor.phone,
       email: doctor.email,
       status: doctor.status || "Available",
@@ -162,8 +184,10 @@ function Doctors() {
       if (editingDoctor) {
         await doctorService.updateDoctor(editingDoctor._id || editingDoctor.id, {
           name: newDoctor.name,
-          specialization: editingDoctor.specialization || "General Medicine",
-          department: editingDoctor.department || "General Medicine",
+          age: newDoctor.age !== "" ? Number(newDoctor.age) : undefined,
+          specialization: newDoctor.specialization || editingDoctor.specialization || "General Medicine",
+          department: newDoctor.specialization || editingDoctor.department || "General Medicine",
+          qualification: newDoctor.qualification || "MBBS, MD",
           experience: `${newDoctor.experience} Years`,
           phone: newDoctor.phone,
           email: newDoctor.email,
@@ -174,8 +198,10 @@ function Doctors() {
       } else {
         await doctorService.createDoctor({
           name: newDoctor.name,
-          specialization: "General Medicine",
-          department: "General Medicine",
+          ...(newDoctor.age !== "" ? { age: Number(newDoctor.age) } : {}),
+          specialization: newDoctor.specialization || "General Medicine",
+          department: newDoctor.specialization || "General Medicine",
+          qualification: newDoctor.qualification || "MBBS, MD",
           experience: `${newDoctor.experience} Years`,
           phone: newDoctor.phone,
           email: newDoctor.email,
@@ -591,9 +617,19 @@ function Doctors() {
           }
         }
 
-        @media (max-width: 700px) {
+        @media (max-width: 992px) {
           .doctor-page {
-            padding: 20px;
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .doctor-page {
+            margin-left: 0;
+            width: 100%;
+            padding: 18px 16px;
           }
 
           .doctor-topbar {
@@ -604,6 +640,7 @@ function Doctors() {
 
           .doctor-toolbar {
             width: 100%;
+            flex-wrap: wrap;
           }
 
           .search-wrapper {
@@ -720,7 +757,7 @@ function Doctors() {
                 </div>
 
                 <span style={{ fontSize: "28px" }}>
-                  <FontAwesomeIcon icon={faUserDoctor}/>
+                  <FontAwesomeIcon icon={faUserDoctor} />
                 </span>
 
               </div>
@@ -880,6 +917,10 @@ function Doctors() {
                   </th>
 
                   <th style={thStyle}>
+                    Education &amp; Age
+                  </th>
+
+                  <th style={thStyle}>
                     Experience
                   </th>
 
@@ -910,7 +951,7 @@ function Doctors() {
                   <tr>
 
                     <td
-                      colSpan="6"
+                      colSpan="7"
                       style={{
                         textAlign: "center",
                         padding: "50px",
@@ -987,16 +1028,25 @@ function Doctors() {
                                 marginTop: "4px",
                               }}
                             >
-                              DOC-
-                              {doctor.id
-                                .toString()
-                                .padStart(3, "0")}
+                              {doctor.doctorId || `DOC-${doctor.id.toString().padStart(3, "0")}`}
+                              {doctor.specialization ? ` • ${doctor.specialization}` : ""}
                             </div>
 
                           </div>
 
                         </div>
 
+                      </td>
+
+                      {/* EDUCATION & AGE */}
+
+                      <td style={tdStyle}>
+                        <div style={{ fontWeight: "600", color: "#334155" }}>
+                          {doctor.qualification || "MBBS, MD"}
+                        </div>
+                        <div style={{ color: "#64748b", fontSize: "11.5px", marginTop: "3px" }}>
+                          {doctor.age ? `Age: ${doctor.age} yrs` : "Age: —"}
+                        </div>
                       </td>
 
                       {/* EXPERIENCE */}
@@ -1041,21 +1091,21 @@ function Doctors() {
                           style={{
                             backgroundColor:
                               doctor.status ===
-                              "Available"
+                                "Available"
                                 ? "#dcfce7"
                                 : doctor.status ===
                                   "Busy"
-                                ? "#fff3cd"
-                                : "#fee2e2",
+                                  ? "#fff3cd"
+                                  : "#fee2e2",
 
                             color:
                               doctor.status ===
-                              "Available"
+                                "Available"
                                 ? "#15803d"
                                 : doctor.status ===
                                   "Busy"
-                                ? "#856404"
-                                : "#dc2626",
+                                  ? "#856404"
+                                  : "#dc2626",
 
                             padding: "6px 12px",
                             borderRadius: "20px",
@@ -1343,6 +1393,65 @@ function Doctors() {
 
                   <div>
                     <label style={{ display: "block", color: "#475569", fontSize: "12px", fontWeight: "600", marginBottom: "4px" }}>
+                      Age (Years)
+                    </label>
+                    <input
+                      className="input-field"
+                      type="number"
+                      min="18"
+                      max="100"
+                      placeholder="Doctor age"
+                      value={newDoctor.age}
+                      onChange={(e) =>
+                        setNewDoctor({
+                          ...newDoctor,
+                          age: e.target.value,
+                        })
+                      }
+                      style={{ width: "100%", padding: "7px 10px", border: "1px solid #dbe1e8", borderRadius: "6px", fontSize: "13px", backgroundColor: "#ffffff", boxSizing: "border-box", height: "36px" }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: "block", color: "#475569", fontSize: "12px", fontWeight: "600", marginBottom: "4px" }}>
+                      Education / Qualification
+                    </label>
+                    <input
+                      className="input-field"
+                      type="text"
+                      placeholder="e.g. MBBS, MD"
+                      value={newDoctor.qualification}
+                      onChange={(e) =>
+                        setNewDoctor({
+                          ...newDoctor,
+                          qualification: e.target.value,
+                        })
+                      }
+                      style={{ width: "100%", padding: "7px 10px", border: "1px solid #dbe1e8", borderRadius: "6px", fontSize: "13px", backgroundColor: "#ffffff", boxSizing: "border-box", height: "36px" }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: "block", color: "#475569", fontSize: "12px", fontWeight: "600", marginBottom: "4px" }}>
+                      Specialization
+                    </label>
+                    <input
+                      className="input-field"
+                      type="text"
+                      placeholder="e.g. Cardiology"
+                      value={newDoctor.specialization}
+                      onChange={(e) =>
+                        setNewDoctor({
+                          ...newDoctor,
+                          specialization: e.target.value,
+                        })
+                      }
+                      style={{ width: "100%", padding: "7px 10px", border: "1px solid #dbe1e8", borderRadius: "6px", fontSize: "13px", backgroundColor: "#ffffff", boxSizing: "border-box", height: "36px" }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: "block", color: "#475569", fontSize: "12px", fontWeight: "600", marginBottom: "4px" }}>
                       Availability Status *
                     </label>
                     <select
@@ -1506,11 +1615,26 @@ function Doctors() {
                 <DetailRow
                   title="Doctor ID"
                   value={
-                    "DOC-" +
-                    selectedDoctor.id
-                      .toString()
-                      .padStart(3, "0")
+                    selectedDoctor.doctorId ||
+                    "DOC-" + selectedDoctor.id.toString().padStart(3, "0")
                   }
+                />
+
+                <DetailRow
+                  title="Age"
+                  value={
+                    selectedDoctor.age ? `${selectedDoctor.age} Years` : "Not specified"
+                  }
+                />
+
+                <DetailRow
+                  title="Education / Qualification"
+                  value={selectedDoctor.qualification || "MBBS, MD"}
+                />
+
+                <DetailRow
+                  title="Specialization"
+                  value={selectedDoctor.specialization || selectedDoctor.department || "General Medicine"}
                 />
 
                 <DetailRow
@@ -1582,156 +1706,156 @@ function Doctors() {
         {showDeleteModal &&
           doctorToDelete && (
 
-          <div
-            className="modal-background"
-            style={{
-              backgroundColor:
-                "rgba(0,0,0,0.5)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-
             <div
-              className="modal-box"
+              className="modal-background"
               style={{
-                width: "430px",
-                maxWidth: "100%",
                 backgroundColor:
-                  "#ffffff",
-                borderRadius: "16px",
-                padding: "30px",
-                boxShadow:
-                  "0 20px 50px rgba(0,0,0,0.25)",
-                textAlign: "center",
+                  "rgba(0,0,0,0.5)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
 
-              {/* DELETE ICON */}
-
               <div
+                className="modal-box"
                 style={{
-                  width: "70px",
-                  height: "70px",
-                  borderRadius: "50%",
+                  width: "430px",
+                  maxWidth: "100%",
                   backgroundColor:
-                    "#fee2e2",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin:
-                    "0 auto 18px",
-                  fontSize: "30px",
-                }}
-              >
-                🗑
-              </div>
-
-              {/* TITLE */}
-
-              <h2
-                style={{
-                  margin: "0 0 10px",
-                  color: "#263238",
-                  fontSize: "22px",
-                }}
-              >
-                Delete Doctor?
-              </h2>
-
-              {/* MESSAGE */}
-
-              <p
-                style={{
-                  color: "#64748b",
-                  fontSize: "14px",
-                  lineHeight: "1.6",
-                  margin:
-                    "0 auto 8px",
-                }}
-              >
-                Are you sure you want to delete
-              </p>
-
-              <p
-                style={{
-                  color: "#263238",
-                  fontSize: "16px",
-                  fontWeight: "700",
-                  margin:
-                    "0 0 10px",
-                }}
-              >
-                {doctorToDelete.name}
-              </p>
-
-              <p
-                style={{
-                  color: "#94a3b8",
-                  fontSize: "12px",
-                  margin:
-                    "0 0 25px",
-                }}
-              >
-                This action cannot be undone.
-              </p>
-
-              {/* BUTTONS */}
-
-              <div
-                style={{
-                  display: "flex",
-                  gap: "12px",
+                    "#ffffff",
+                  borderRadius: "16px",
+                  padding: "30px",
+                  boxShadow:
+                    "0 20px 50px rgba(0,0,0,0.25)",
+                  textAlign: "center",
                 }}
               >
 
-                <button
-                  className="delete-cancel-button"
-                  onClick={cancelDelete}
+                {/* DELETE ICON */}
+
+                <div
                   style={{
-                    flex: 1,
-                    padding: "12px",
-                    border:
-                      "1px solid #dbe1e8",
+                    width: "70px",
+                    height: "70px",
+                    borderRadius: "50%",
                     backgroundColor:
-                      "#ffffff",
+                      "#fee2e2",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    margin:
+                      "0 auto 18px",
+                    fontSize: "30px",
+                  }}
+                >
+                  🗑
+                </div>
+
+                {/* TITLE */}
+
+                <h2
+                  style={{
+                    margin: "0 0 10px",
+                    color: "#263238",
+                    fontSize: "22px",
+                  }}
+                >
+                  Delete Doctor?
+                </h2>
+
+                {/* MESSAGE */}
+
+                <p
+                  style={{
                     color: "#64748b",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    fontWeight: "600",
+                    fontSize: "14px",
+                    lineHeight: "1.6",
+                    margin:
+                      "0 auto 8px",
                   }}
                 >
-                  Cancel
-                </button>
+                  Are you sure you want to delete
+                </p>
 
-                <button
-                  className="delete-confirm-button"
-                  onClick={
-                    confirmDeleteDoctor
-                  }
+                <p
                   style={{
-                    flex: 1,
-                    padding: "12px",
-                    border: "none",
-                    backgroundColor:
-                      "#dc2626",
-                    color: "#ffffff",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    fontWeight: "600",
+                    color: "#263238",
+                    fontSize: "16px",
+                    fontWeight: "700",
+                    margin:
+                      "0 0 10px",
                   }}
                 >
-                  Delete Doctor
-                </button>
+                  {doctorToDelete.name}
+                </p>
+
+                <p
+                  style={{
+                    color: "#94a3b8",
+                    fontSize: "12px",
+                    margin:
+                      "0 0 25px",
+                  }}
+                >
+                  This action cannot be undone.
+                </p>
+
+                {/* BUTTONS */}
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "12px",
+                  }}
+                >
+
+                  <button
+                    className="delete-cancel-button"
+                    onClick={cancelDelete}
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      border:
+                        "1px solid #dbe1e8",
+                      backgroundColor:
+                        "#ffffff",
+                      color: "#64748b",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    className="delete-confirm-button"
+                    onClick={
+                      confirmDeleteDoctor
+                    }
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      border: "none",
+                      backgroundColor:
+                        "#dc2626",
+                      color: "#ffffff",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Delete Doctor
+                  </button>
+
+                </div>
 
               </div>
 
             </div>
 
-          </div>
-
-        )}
+          )}
 
       </div>
     </>

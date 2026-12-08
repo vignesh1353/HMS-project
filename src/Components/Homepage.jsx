@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import appointmentService from "../Services/appointmentService";
+import doctorService from "../Services/doctorService";
+import DoctorSelectDropdown from "./Common/DoctorSelectDropdown";
 
 function Homepage() {
   const navigate = useNavigate();
@@ -50,12 +52,29 @@ function Homepage() {
   const [signupMessage, setSignupMessage] = useState("");
   const [adminLoginMessage, setAdminLoginMessage] = useState("");
   const [appointmentMessage, setAppointmentMessage] = useState("");
+  const [doctorsList, setDoctorsList] = useState([]);
+
+  const fetchDoctors = async () => {
+    try {
+      const res = await doctorService.getDoctors();
+      if (res && res.data) {
+        setDoctorsList(res.data);
+      }
+    } catch (err) {
+      console.error("Error fetching doctors on homepage:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchDoctors();
+  }, []);
 
   // =========================
   // APPOINTMENT
   // =========================
 
   const openAppointment = () => {
+    fetchDoctors();
     setShowAppointment(true);
     setShowLogin(false);
     setShowSignup(false);
@@ -99,10 +118,24 @@ function Homepage() {
       return;
     }
 
+    const selectedDoc = doctorsList.find((d) => {
+      const cleanA = (d.name || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+      const cleanB = (formData.doctor || "").replace(/^Dr\.?\s*/i, "").trim().toLowerCase();
+      return d.name === formData.doctor || cleanA === cleanB;
+    });
+
+    if (selectedDoc && selectedDoc.status && selectedDoc.status.toLowerCase() !== "available") {
+      setAppointmentMessage(
+        `${selectedDoc.name} is currently ${selectedDoc.status} and cannot accept new appointments. Please choose an Available doctor.`
+      );
+      return;
+    }
+
     try {
       await appointmentService.createAppointment({
         patientName: formData.name,
         patientPhone: formData.phone,
+        doctorId: selectedDoc?._id,
         doctorName: formData.doctor,
         department: formData.department,
         date: formData.date,
@@ -2293,43 +2326,31 @@ function Homepage() {
                       Doctor
                     </label>
 
-                    <select
-                      name="doctor"
+                    <DoctorSelectDropdown
                       value={formData.doctor}
-                      onChange={
-                        handleAppointmentChange
-                      }
-                    >
-
-                      <option value="">
-                        Select Doctor
-                      </option>
-
-                      <option value="Dr. Rajesh Kumar">
-                        Dr. Rajesh Kumar
-                      </option>
-
-                      <option value="Dr. Priya Sharma">
-                        Dr. Priya Sharma
-                      </option>
-
-                      <option value="Dr. Karthik">
-                        Dr. Karthik
-                      </option>
-
-                      <option value="Dr. Anitha Raj">
-                        Dr. Anitha Raj
-                      </option>
-
-                      <option value="Dr. Arun Kumar">
-                        Dr. Arun Kumar
-                      </option>
-
-                      <option value="Dr. Meena Devi">
-                        Dr. Meena Devi
-                      </option>
-
-                    </select>
+                      doctorsList={doctorsList}
+                      fallbackDoctors={[
+                        "Dr. Rajesh Kumar",
+                        "Dr. Priya Sharma",
+                        "Dr. Karthik",
+                        "Dr. Anitha Raj",
+                        "Dr. Arun Kumar",
+                        "Dr. Meena Devi",
+                      ]}
+                      placeholder="Select Doctor"
+                      showSpecialization={true}
+                      onChange={(selectedDocName, docObj) => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          doctor: selectedDocName,
+                          department:
+                            docObj?.department ||
+                            docObj?.specialization ||
+                            prev.department,
+                        }));
+                        setAppointmentMessage("");
+                      }}
+                    />
 
                   </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
   faFileMedical, 
@@ -19,11 +19,17 @@ import { useAuth } from "../../context/AuthContext";
 
 function DoctorReports() {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [reports, setReports] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [showModal, setShowModal] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
   const [editingReport, setEditingReport] = useState(null);
@@ -735,16 +741,29 @@ function DoctorReports() {
           }
         }
 
+        @media (max-width: 992px) {
+          .doctor-page {
+            margin-left: 76px;
+            width: calc(100% - 76px);
+            padding: 22px 20px;
+          }
+
+          .modal-background {
+            left: 76px;
+          }
+        }
+
         @media (max-width: 768px) {
           .doctor-page {
             margin-left: 0;
             width: 100%;
-            padding: 20px;
+            padding: 18px 14px;
           }
 
           .modal-background {
             left: 0;
-            top: 70px;
+            top: 0;
+            z-index: 1300;
           }
 
           .doctor-topbar {
@@ -755,6 +774,7 @@ function DoctorReports() {
 
           .doctor-toolbar {
             width: 100%;
+            flex-wrap: wrap;
           }
 
           .search-wrapper {
@@ -774,6 +794,18 @@ function DoctorReports() {
           .modal-box {
             width: 95% !important;
             padding: 20px !important;
+          }
+        }
+
+        .doc-rep-grid-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        @media (max-width: 640px) {
+          .doc-rep-grid-2 {
+            grid-template-columns: 1fr;
           }
         }
         `}
@@ -1122,7 +1154,7 @@ function DoctorReports() {
 
               <form onSubmit={(e) => { e.preventDefault(); handleSave(true); }}>
                 {/* APPOINTMENT & PATIENT */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px", marginBottom: "16px" }}>
+                <div className="doc-rep-grid-2">
                   <div>
                     <label style={labelStyle}>Select Consultation Appointment *</label>
                     <select

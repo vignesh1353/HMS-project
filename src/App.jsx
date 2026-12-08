@@ -1,5 +1,5 @@
-import React from "react";
-import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 
 // Public Pages
 import Homepage from "./Components/Homepage";
@@ -40,16 +40,28 @@ import DoctorDashboard from "./Components/Doctor/DoctorDashboard";
 import DoctorAppointments from "./Components/Doctor/DoctorAppointments";
 import DoctorReports from "./Components/Doctor/DoctorReports";
 import DoctorPrescriptions from "./Components/Doctor/DoctorPrescriptions";
+import DoctorProfile from "./Components/Doctor/DoctorProfile";
 
 // Route Guards
 import RoleRoute from "./Components/Common/RoleRoute";
 
 // Layout wrapper for Admin Dashboard
 const AdminLayout = () => {
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
+
   return (
-    <div>
-      <AdminNavbar />
-      <Sidebar />
+    <div className="hms-portal-shell">
+      <AdminNavbar onToggleSidebar={() => setMobileSidebarOpen((v) => !v)} />
+      <Sidebar isOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
+      <div
+        className={`hms-sidebar-backdrop ${mobileSidebarOpen ? "open" : ""}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
       <Outlet />
     </div>
   );
@@ -57,10 +69,21 @@ const AdminLayout = () => {
 
 // Layout wrapper for Client / Patient Portal
 const ClientLayout = () => {
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
+
   return (
-    <div>
-      <Navbar />
-      <ClientSidebar />
+    <div className="hms-portal-shell">
+      <Navbar onToggleSidebar={() => setMobileSidebarOpen((v) => !v)} />
+      <ClientSidebar isOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
+      <div
+        className={`hms-sidebar-backdrop ${mobileSidebarOpen ? "open" : ""}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
       <Outlet />
     </div>
   );
@@ -68,10 +91,21 @@ const ClientLayout = () => {
 
 // Layout wrapper for Doctor Portal
 const DoctorLayout = () => {
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
+
   return (
-    <div>
-      <DoctorNavbar />
-      <DoctorSidebar />
+    <div className="hms-portal-shell">
+      <DoctorNavbar onToggleSidebar={() => setMobileSidebarOpen((v) => !v)} />
+      <DoctorSidebar isOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
+      <div
+        className={`hms-sidebar-backdrop ${mobileSidebarOpen ? "open" : ""}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
       <Outlet />
     </div>
   );
@@ -140,6 +174,7 @@ const App = () => {
         <Route path="/doctor/appointments" element={<DoctorAppointments />} />
         <Route path="/doctor/reports" element={<DoctorReports />} />
         <Route path="/doctor/prescriptions" element={<DoctorPrescriptions />} />
+        <Route path="/doctor/profile" element={<DoctorProfile />} />
       </Route>
 
       {/* Fallback route */}
